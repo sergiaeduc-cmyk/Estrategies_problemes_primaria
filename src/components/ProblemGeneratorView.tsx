@@ -6,7 +6,10 @@ import {
   CheckCircle2,
   CheckSquare,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
+  ClipboardCopy,
   CopyPlus,
   Download,
   FilePlus2,
@@ -18,6 +21,7 @@ import {
   Layers,
   LayoutTemplate,
   Lightbulb,
+  Link2,
   Loader2,
   MessageSquare,
   Printer,
@@ -96,6 +100,11 @@ import {
   generateLocalTieredHints,
   generateLocalVariants,
 } from '../utils/localProblemGenerator';
+import {
+  buildShareChallengeUrl,
+  copyChallengeForDocs,
+  copyTextToClipboard,
+} from '../utils/shareChallenge';
 
 export type GeneratorTab = 'challenge' | 'worksheet';
 
@@ -759,6 +768,84 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
   const syncedKeyRef = useRef(
     challenge ? `${challenge.id}::${challenge.statement}` : 'none',
   );
+  const MAX_GENERATION_HISTORY = 12;
+  const [historyState, setHistoryState] = useState<{
+    items: Challenge[];
+    index: number;
+  }>(() => ({
+    items: challenge ? [challenge] : [],
+    index: challenge ? 0 : -1,
+  }));
+
+  const pushToGenerationHistory = (nextChallenge: Challenge) => {
+    setHistoryState((prev) => {
+      const current = latestChallengeRef.current;
+      let base: Challenge[];
+      if (prev.items.length === 0 && current && current.id !== nextChallenge.id) {
+        base = [current];
+      } else if (prev.index >= 0 && prev.index < prev.items.length - 1) {
+        base = prev.items.slice(0, prev.index + 1);
+      } else {
+        base = prev.items;
+      }
+      const last = base[base.length - 1];
+      if (
+        last &&
+        last.title === nextChallenge.title &&
+        last.statement === nextChallenge.statement &&
+        last.difficulty === nextChallenge.difficulty
+      ) {
+        return prev;
+      }
+      const items = [...base, nextChallenge].slice(-MAX_GENERATION_HISTORY);
+      return {items, index: items.length - 1};
+    });
+  };
+
+  const canGoBackHistory = historyState.index > 0;
+  const canGoForwardHistory =
+    historyState.index >= 0 && historyState.index < historyState.items.length - 1;
+
+  const handleNavigateHistory = (delta: -1 | 1) => {
+    const targetIdx = historyState.index + delta;
+    if (targetIdx < 0 || targetIdx >= historyState.items.length) return;
+    const target = historyState.items[targetIdx];
+    if (!target) return;
+    setHistoryState((prev) => ({...prev, index: targetIdx}));
+    syncedKeyRef.current = `${target.id}::${target.statement}`;
+    setDuaVersions([]);
+    setDuaBackup(null);
+    setSuggestedVariants([]);
+    setVariantBackup(null);
+    onSelectPreviewDossierId(null);
+    onChangeChallenge(target);
+    onChangePreviewScope('current');
+    showToast(
+      `Historial (${targetIdx + 1}/${historyState.items.length}): «${target.title}»`,
+    );
+  };
+
+  const handleShareChallengeLink = async () => {
+    if (!challenge) return;
+    const url = buildShareChallengeUrl(challenge);
+    const copied = await copyTextToClipboard(url);
+    if (copied) {
+      showToast('Enllaç del repte copiat! Qualsevol docent pot obrir-lo directament.');
+    } else {
+      showToast('No s’ha pogut copiar l’enllaç al porta-retalls.');
+    }
+  };
+
+  const handleCopyChallengeForDocs = async () => {
+    if (!challenge) return;
+    const copied = await copyChallengeForDocs(challenge);
+    if (copied) {
+      showToast('Repte copiat amb format llest per enganxar a Google Docs o Word.');
+    } else {
+      showToast('No s’ha pogut copiar el repte al porta-retalls.');
+    }
+  };
+
   const hasMountedConfigRef = useRef(false);
   const onRecordAutosaveRef = useRef(onRecordAutosave);
   onRecordAutosaveRef.current = onRecordAutosave;
@@ -1007,6 +1094,7 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
     setSuggestedVariants([]);
     setVariantBackup(null);
     onSelectPreviewDossierId(null);
+    pushToGenerationHistory(localChallenge);
     onChangeChallenge(localChallenge);
     onChangePreviewScope('current');
     showToast(toastLabel);
@@ -1175,6 +1263,7 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
       setDuaBackup(null);
       setSuggestedVariants([]);
       setVariantBackup(null);
+      pushToGenerationHistory(localChallenge);
       onChangeChallenge(localChallenge);
       onChangePreviewScope('current');
       showToast(
@@ -1230,7 +1319,7 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
       const nextStatement = data.statement || challenge?.statement || '';
       const quality = analyzeStatementQuality(nextStatement);
 
-      onChangeChallenge({
+      const generatedChallenge: Challenge = {
         id: freshId,
         code: freshCode,
         isOfficial: false,
@@ -1265,7 +1354,9 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
           verifiable: true,
         },
         updatedAt: new Date().toISOString().slice(0, 10),
-      });
+      };
+      pushToGenerationHistory(generatedChallenge);
+      onChangeChallenge(generatedChallenge);
       onChangePreviewScope('current');
     } catch {
       applyLocalSingle(
@@ -1430,7 +1521,7 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
         previousStatement: challenge.statement,
       });
       syncedKeyRef.current = `${challenge.id}::${fresh.statement}`;
-      onChangeChallenge({
+      const updatedChallenge: Challenge = {
         ...challenge,
         title: fresh.title,
         statement: fresh.statement,
@@ -1446,7 +1537,9 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
         diagram: fresh.diagram,
         qualityChecks: fresh.qualityChecks,
         updatedAt: new Date().toISOString().slice(0, 10),
-      });
+      };
+      pushToGenerationHistory(updatedChallenge);
+      onChangeChallenge(updatedChallenge);
       showToast('Nou enunciat i solucionari verificat generats.');
     };
 
@@ -1480,7 +1573,7 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
       if (data.statement) {
         syncedKeyRef.current = `${challenge.id}::${data.statement}`;
         const regenQuality = analyzeStatementQuality(data.statement);
-        onChangeChallenge({
+        const updatedChallenge: Challenge = {
           ...challenge,
           statement: data.statement,
           numberlessStatement: data.numberlessStatement?.trim() || challenge.numberlessStatement,
@@ -1491,7 +1584,9 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
             allDataPresent: regenQuality.hasNumericElement,
           },
           updatedAt: new Date().toISOString().slice(0, 10),
-        });
+        };
+        pushToGenerationHistory(updatedChallenge);
+        onChangeChallenge(updatedChallenge);
       }
     } catch {
       applyLocalStatement();
@@ -1678,7 +1773,7 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
         lastAutoGeneratedStatementRef.current = data.statement;
       }
       syncedKeyRef.current = `${challenge.id}::${data.statement}`;
-      onChangeChallenge({
+      const adjustedChallenge: Challenge = {
         ...challenge,
         difficulty: data.difficulty,
         title: data.title,
@@ -1698,7 +1793,9 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
           allDataPresent: adjQuality.hasNumericElement,
         },
         updatedAt: new Date().toISOString().slice(0, 10),
-      });
+      };
+      pushToGenerationHistory(adjustedChallenge);
+      onChangeChallenge(adjustedChallenge);
       showToast(
         mode === 'simplify'
           ? `Repte simplificat al nivell ${data.difficulty}/5.`
@@ -1747,7 +1844,7 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
       if (data.statement) {
         updateDifficulty(data.difficulty);
         const adjQuality = analyzeStatementQuality(data.statement);
-        onChangeChallenge({
+        const adjustedChallenge: Challenge = {
           ...challenge,
           difficulty: data.difficulty,
           title: data.title || challenge.title,
@@ -1766,7 +1863,9 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
             allDataPresent: adjQuality.hasNumericElement,
           },
           updatedAt: new Date().toISOString().slice(0, 10),
-        });
+        };
+        pushToGenerationHistory(adjustedChallenge);
+        onChangeChallenge(adjustedChallenge);
         showToast(
           mode === 'simplify'
             ? `Repte simplificat al nivell ${data.difficulty}/5.`
@@ -2438,6 +2537,37 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
                       : 'Crear problema'}
                 </span>
               </button>
+
+              {historyState.items.length > 1 && (
+                <div
+                  className="flex items-center justify-between gap-1 rounded-lg border border-slate-200 bg-slate-50/90 px-1.5 py-1"
+                  aria-label="Historial de problemes generats"
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleNavigateHistory(-1)}
+                    disabled={!canGoBackHistory || isAnyGenerating}
+                    title="Tornar al problema anterior generat"
+                    className="inline-flex items-center gap-0.5 rounded-md px-2 py-1 text-[11px] font-semibold text-slate-700 transition-colors hover:bg-white hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                    <span>Anterior</span>
+                  </button>
+                  <span className="text-[11px] font-semibold tabular-nums text-slate-500">
+                    {historyState.index + 1}/{historyState.items.length}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleNavigateHistory(1)}
+                    disabled={!canGoForwardHistory || isAnyGenerating}
+                    title="Avançar al següent problema generat"
+                    className="inline-flex items-center gap-0.5 rounded-md px-2 py-1 text-[11px] font-semibold text-slate-700 transition-colors hover:bg-white hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <span>Següent</span>
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
 
               <button
                 type="button"
@@ -3477,14 +3607,34 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
                     >
                       Veure configuració i DUA
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => onSaveToBank(challenge)}
-                      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-slate-800"
-                    >
-                      <CopyPlus className="h-3.5 w-3.5" />
-                      <span>{isExistingInBank ? 'Actualitzar al Banc' : 'Desar al Banc'}</span>
-                    </button>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={handleCopyChallengeForDocs}
+                        title="Copia el repte amb format llest per enganxar a Google Docs o Word"
+                        className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium text-slate-700 transition-colors hover:border-teal-300 hover:bg-teal-50/70 hover:text-teal-900"
+                      >
+                        <ClipboardCopy className="h-3.5 w-3.5 text-teal-700" />
+                        <span>Copiar Docs</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleShareChallengeLink}
+                        title="Copia un enllaç directe per compartir aquest repte amb altres docents"
+                        className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium text-slate-700 transition-colors hover:border-teal-300 hover:bg-teal-50/70 hover:text-teal-900"
+                      >
+                        <Link2 className="h-3.5 w-3.5 text-teal-700" />
+                        <span>Compartir</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onSaveToBank(challenge)}
+                        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-slate-800"
+                      >
+                        <CopyPlus className="h-3.5 w-3.5" />
+                        <span>{isExistingInBank ? 'Actualitzar al Banc' : 'Desar al Banc'}</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               ) : (
@@ -3791,6 +3941,28 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
                           <Shuffle className="h-3 w-3 text-teal-700" />
                         )}
                         <span>{isSuggestingVariants ? 'Creant variants...' : 'Variants temàtiques'}</span>
+                      </button>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={handleCopyChallengeForDocs}
+                        title="Copia el repte amb format net (títol, enunciat, pistes i solució) llest per enganxar a Google Docs o Word"
+                        className="inline-flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-700 transition-colors hover:border-teal-300 hover:bg-teal-50/70 hover:text-teal-900"
+                      >
+                        <ClipboardCopy className="h-3 w-3 text-teal-700" />
+                        <span>Copiar per a Docs</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handleShareChallengeLink}
+                        title="Genera i copia una URL directa per obrir aquest repte des de qualsevol dispositiu"
+                        className="inline-flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-700 transition-colors hover:border-teal-300 hover:bg-teal-50/70 hover:text-teal-900"
+                      >
+                        <Link2 className="h-3 w-3 text-teal-700" />
+                        <span>Compartir enllaç</span>
                       </button>
                     </div>
 

@@ -1,4 +1,4 @@
-import React, {useEffect, useMemo, useRef, useState} from 'react';
+import React, {lazy, Suspense, useEffect, useMemo, useRef, useState} from 'react';
 import {flushSync} from 'react-dom';
 import {
   getGradeInfo,
@@ -7,18 +7,12 @@ import {
   OFFICIAL_CHALLENGES,
   STRATEGIES,
 } from './data/gimcamaticaData';
-import {BoardModeView} from './components/BoardModeView';
-import {ChallengeBankView} from './components/ChallengeBankView';
-import {CurriculumMatrixView} from './components/CurriculumMatrixView';
-import {DidacticsToolkitView} from './components/DidacticsToolkitView';
-import {PedagogicalSourcesView} from './components/PedagogicalSourcesView';
 import {PrintableWorksheet} from './components/PrintableWorksheet';
 import {ProblemGeneratorView} from './components/ProblemGeneratorView';
-import {StrategyGuideView} from './components/StrategyGuideView';
 import {WelcomeModal} from './components/WelcomeModal';
 import {EngineSettingsModal} from './components/EngineSettingsModal';
 import {createDefaultDiagram} from './components/DiagramEditor';
-import {buildPdfFilename, exportWorksheetContainerToPdf} from './utils/pdfExporter';
+import {decodeChallengeFromShareParam} from './utils/shareChallenge';
 import {
   fetchServerAiStatus,
   getGeneratorEngineMode,
@@ -26,6 +20,40 @@ import {
   type GeneratorEngineMode,
   type ServerAiStatus,
 } from './utils/aiClient';
+
+const BoardModeView = lazy(() =>
+  import('./components/BoardModeView').then((m) => ({default: m.BoardModeView})),
+);
+const ChallengeBankView = lazy(() =>
+  import('./components/ChallengeBankView').then((m) => ({default: m.ChallengeBankView})),
+);
+const CurriculumMatrixView = lazy(() =>
+  import('./components/CurriculumMatrixView').then((m) => ({default: m.CurriculumMatrixView})),
+);
+const DidacticsToolkitView = lazy(() =>
+  import('./components/DidacticsToolkitView').then((m) => ({default: m.DidacticsToolkitView})),
+);
+const PedagogicalSourcesView = lazy(() =>
+  import('./components/PedagogicalSourcesView').then((m) => ({default: m.PedagogicalSourcesView})),
+);
+const StrategyGuideView = lazy(() =>
+  import('./components/StrategyGuideView').then((m) => ({default: m.StrategyGuideView})),
+);
+
+function buildPdfFilename(challenges: {title: string}[], isBatch: boolean): string {
+  const today = new Date().toISOString().slice(0, 10);
+  if (!isBatch && challenges.length === 1) {
+    const slug = challenges[0].title
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 48);
+    return `laboratori-problemes-${slug || 'fitxa'}-${today}.pdf`;
+  }
+  return `laboratori-problemes-dossier-${challenges.length}-reptes-${today}.pdf`;
+}
 import type {
   Challenge,
   DiagramConfig,
@@ -469,6 +497,29 @@ export default function App() {
     }, 3200);
   };
 
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const sharedParam = params.get('repte');
+      if (!sharedParam) return;
+      const decoded = decodeChallengeFromShareParam(sharedParam);
+      if (!decoded) return;
+      setCurrentChallenge(decoded);
+      setSelectedPreviewDossierId(null);
+      setPreviewScope('current');
+      setGeneratorTab('challenge');
+      setActiveView('generator');
+      setShowWelcomeModal(false);
+      showToast(`Repte compartit carregat: «${decoded.title}».`);
+      params.delete('repte');
+      const nextSearch = params.toString();
+      const cleanUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`;
+      window.history.replaceState({}, '', cleanUrl);
+    } catch {
+      // Ignore malformed share links
+    }
+  }, []);
+
   const nextChallengeCode = (countOffset = 1) =>
     `REPTE ${String(challenges.length + countOffset).padStart(2, '0')}`;
 
@@ -894,6 +945,7 @@ export default function App() {
     const run = async () => {
       try {
         if (!pdfCaptureRef.current) return;
+        const {exportWorksheetContainerToPdf} = await import('./utils/pdfExporter');
         const pageCount = await exportWorksheetContainerToPdf(
           pdfCaptureRef.current,
           pdfExportJob.filename,
@@ -944,12 +996,12 @@ export default function App() {
       <div className="no-print">
         {/* Strict 3-zone Top Bar Contract */}
         <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur">
-          <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-8 px-6 py-3.5">
+          <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2 px-3 py-3 sm:gap-6 sm:px-6 sm:py-3.5">
             {/* Zone 1: Single text element wordmark */}
             <button
               type="button"
               onClick={() => setActiveView('generator')}
-              className="font-display text-xl font-bold tracking-tight text-slate-950 whitespace-nowrap shrink-0 transition-colors hover:text-teal-800"
+              className="min-w-0 truncate font-display text-base sm:text-xl font-bold tracking-tight text-slate-950 transition-colors hover:text-teal-800"
             >
               Laboratori de Problemes
             </button>
@@ -957,7 +1009,7 @@ export default function App() {
             {/* Zone 2: 4 concise single-line text links */}
             <nav
               aria-label="Navegació principal"
-              className="hidden md:flex items-center gap-8 text-[15px] font-semibold text-slate-600"
+              className="hidden md:flex items-center gap-6 lg:gap-8 text-[15px] font-semibold text-slate-600"
             >
               {(
                 [
@@ -987,19 +1039,22 @@ export default function App() {
             </nav>
 
             {/* Zone 3: Engine status & Primary Action */}
-            <div className="flex shrink-0 items-center gap-2.5">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
               <button
                 type="button"
                 onClick={() => setShowEngineSettings(true)}
                 title="Configura el motor de generació (Motor Instantani o IA Gemini)"
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-teal-300 hover:bg-teal-50/50 hover:text-teal-900 whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 sm:px-3 text-xs font-semibold text-slate-700 transition-colors hover:border-teal-300 hover:bg-teal-50/50 hover:text-teal-900 whitespace-nowrap"
               >
                 <span
-                  className={`h-2 w-2 rounded-full ${
+                  className={`h-2 w-2 shrink-0 rounded-full ${
                     isGeminiActive ? 'bg-teal-600' : 'bg-emerald-600'
                   }`}
                 />
-                <span>{isGeminiActive ? 'IA Gemini' : 'Motor Instantani'}</span>
+                <span className="sm:hidden">{isGeminiActive ? 'IA' : 'Motor'}</span>
+                <span className="hidden sm:inline">
+                  {isGeminiActive ? 'IA Gemini' : 'Motor Instantani'}
+                </span>
               </button>
               <button
                 type="button"
@@ -1032,9 +1087,12 @@ export default function App() {
                       : 'current',
                   );
                 }}
-                className="rounded-lg bg-teal-700 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap shrink-0"
+                className="rounded-lg bg-teal-700 px-3 py-2 sm:px-4 text-xs font-semibold text-white transition-colors hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap shrink-0"
               >
-                {isExportingPdf ? 'Generant PDF...' : 'Descarregar PDF'}
+                <span className="sm:hidden">{isExportingPdf ? 'PDF...' : 'PDF'}</span>
+                <span className="hidden sm:inline">
+                  {isExportingPdf ? 'Generant PDF...' : 'Descarregar PDF'}
+                </span>
               </button>
             </div>
           </div>
@@ -1042,7 +1100,7 @@ export default function App() {
           {/* Mobile navigation row */}
           <nav
             aria-label="Navegació principal mòbil"
-            className="flex md:hidden items-center gap-3 overflow-x-auto border-t border-slate-100 px-4 py-2 text-xs font-semibold text-slate-600"
+            className="flex md:hidden items-center gap-3 overflow-x-auto border-t border-slate-100 px-3 py-2 text-xs font-semibold text-slate-600"
           >
             {(
               [
@@ -1070,7 +1128,7 @@ export default function App() {
         </header>
 
         {/* Main Content Workspace */}
-        <main className="mx-auto max-w-[1440px] px-6 py-6">
+        <main className="mx-auto max-w-[1440px] px-3 py-4 sm:px-6 sm:py-6">
           {activeView === 'generator' && (
             <ProblemGeneratorView
               challenge={currentChallenge}
@@ -1123,6 +1181,16 @@ export default function App() {
             />
           )}
 
+          <Suspense
+            fallback={
+              <div className="rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center shadow-2xs">
+                <div className="mx-auto inline-flex items-center gap-2.5 text-sm font-medium text-slate-500">
+                  <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-teal-600" />
+                  Carregant secció…
+                </div>
+              </div>
+            }
+          >
           {activeView === 'bank' && (
             <ChallengeBankView
               challenges={challenges}
@@ -1266,6 +1334,7 @@ export default function App() {
               onBackToGenerator={() => setActiveView('generator')}
             />
           )}
+          </Suspense>
         </main>
       </div>
 

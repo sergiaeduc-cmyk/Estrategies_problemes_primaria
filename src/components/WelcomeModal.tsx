@@ -71,7 +71,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({onClose, onNavigate})
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-6 shadow-xl sm:p-7"
+        className="max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-xl sm:p-7"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
