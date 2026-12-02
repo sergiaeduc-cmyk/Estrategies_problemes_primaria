@@ -1,0 +1,186 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: #f8fafc;
+    color: #0f172a;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #0f766e;
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle engineering grid background for student geometry / drawing workspace */
+.worksheet-square-grid {
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.24) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.24) 1px, transparent 1px);
+  background-size: 5mm 5mm;
+}
+
+.worksheet-square-grid-ci {
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.22) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.22) 1px, transparent 1px);
+  background-size: 7.5mm 7.5mm;
+}
+
+.worksheet-lined {
+  background-image: linear-gradient(to bottom, transparent calc(7mm - 1px), rgba(148, 163, 184, 0.35) 7mm);
+  background-size: 100% 7mm;
+}
+
+.worksheet-lined-ci {
+  background-image: linear-gradient(to bottom, transparent calc(9.5mm - 1px), rgba(148, 163, 184, 0.34) 9.5mm);
+  background-size: 100% 9.5mm;
+}
+
+/* Primary reading typography modes for student A4 worksheets */
+.worksheet-font-impremta,
+.worksheet-font-impremta h2,
+.worksheet-font-impremta h3 {
+  font-family: "Andika", "Plus Jakarta Sans", ui-sans-serif, sans-serif;
+}
+
+.worksheet-font-lligada,
+.worksheet-font-lligada h2,
+.worksheet-font-lligada h3 {
+  font-family: "Playwrite ES", cursive;
+  font-weight: 400;
+  letter-spacing: 0.015em;
+}
+
+.worksheet-font-lligada strong,
+.worksheet-font-lligada .font-bold,
+.worksheet-font-lligada .font-semibold {
+  font-weight: 400;
+}
+
+.worksheet-font-pal,
+.worksheet-font-pal h2,
+.worksheet-font-pal h3 {
+  font-family: "Andika", "Plus Jakarta Sans", ui-sans-serif, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.045em;
+}
+
+/* Screen preview A4 sheet proportions */
+.a4-sheet {
+  width: 210mm;
+  height: 297mm;
+  background: #ffffff;
+  color: #0f172a;
+  box-sizing: border-box;
+}
+
+.a4-sheet-auto {
+  width: 210mm;
+  min-height: 297mm;
+  background: #ffffff;
+  color: #0f172a;
+  box-sizing: border-box;
+}
+
+.a4-sheet-landscape {
+  width: 297mm;
+  min-height: 210mm;
+  background: #ffffff;
+  color: #0f172a;
+  box-sizing: border-box;
+}
+
+.pdf-export-root .a4-sheet,
+.pdf-export-root .a4-sheet-auto {
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only-root {
+    display: block !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+  }
+
+  .a4-sheet {
+    width: 190mm !important;
+    min-height: 277mm !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .a4-sheet-auto,
+  .a4-sheet-landscape {
+    width: 100% !important;
+    min-height: auto !important;
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .print-page-break {
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
