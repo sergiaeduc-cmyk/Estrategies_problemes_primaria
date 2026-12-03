@@ -273,6 +273,8 @@ export interface Challenge {
   teacherGuide?: TeacherConversationGuide;
   qualityChecks: ChallengeQualityChecks;
   isOfficial?: boolean;
+  isFavorite?: boolean;
+  tags?: string[];
   feedback?: 'up' | 'down' | null;
   updatedAt: string;
 }
@@ -312,6 +314,7 @@ export interface WorksheetOptions {
   includeTeacherConversationGuide?: boolean;
   gridStyle: GridStyle;
   includeTeacherSolution: boolean;
+  teacherSolutionOnly?: boolean;
   eventLabel: string;
   schoolName?: string;
   schoolLogoDataUrl?: string;

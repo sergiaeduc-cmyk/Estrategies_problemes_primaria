@@ -25,6 +25,8 @@ import {
   Search,
   SlidersHorizontal,
   Square,
+  Star,
+  Tag,
   Trash2,
   Upload,
   Wrench,
@@ -61,6 +63,15 @@ import {ChallengeDiagram} from './ChallengeDiagram';
 import {StrategyDistributionChart} from './StrategyDistributionChart';
 import {DossierAnalyticsDashboard} from './DossierAnalyticsDashboard';
 
+const SUGGESTED_BANK_TAGS = [
+  '1r Trimestre',
+  '2n Trimestre',
+  '3r Trimestre',
+  'Avaluació',
+  'Racó de mates',
+  'Cooperatiu',
+];
+
 interface ChallengeBankViewProps {
   challenges: Challenge[];
   dossiers: SavedDossier[];
@@ -79,6 +90,8 @@ interface ChallengeBankViewProps {
   onEditChallenge: (challenge: Challenge) => void;
   onDuplicateChallenge: (challenge: Challenge) => void;
   onDeleteChallenge: (id: string) => void;
+  onToggleFavorite?: (id: string) => void;
+  onUpdateTags?: (id: string, tags: string[]) => void;
   isExportingPdf: boolean;
   onPrintSingle: (challenge: Challenge) => void;
   onNativePrintSingle: (challenge: Challenge) => void;
@@ -93,7 +106,7 @@ interface ChallengeBankViewProps {
 }
 
 type BankSectionTab = 'catalog' | 'dossiers';
-type OriginFilter = 'all' | 'custom' | 'official' | 'selected';
+type OriginFilter = 'all' | 'favorites' | 'custom' | 'official' | 'selected';
 type SortOption = 'recent' | 'difficulty-asc' | 'difficulty-desc' | 'strategy' | 'title';
 type DossierGroupBy = 'strategy' | 'topic' | 'order';
 
@@ -128,6 +141,7 @@ function matchesChallengeSearch(challenge: Challenge, tokens: string[]): boolean
       topic?.name ?? '',
       topic?.shortName ?? '',
       ...(topic?.curriculumKeywords ?? []),
+      ...(challenge.tags ?? []),
     ].join(' '),
   );
   return tokens.every((token) => hay.includes(token));
@@ -151,6 +165,8 @@ export const ChallengeBankView: React.FC<ChallengeBankViewProps> = ({
   onEditChallenge,
   onDuplicateChallenge,
   onDeleteChallenge,
+  onToggleFavorite,
+  onUpdateTags,
   isExportingPdf,
   onPrintSingle,
   onNativePrintSingle,
@@ -168,6 +184,9 @@ export const ChallengeBankView: React.FC<ChallengeBankViewProps> = ({
   // Simplified Catalog filters
   const [searchQuery, setSearchQuery] = useState('');
   const [originFilter, setOriginFilter] = useState<OriginFilter>('all');
+  const [tagFilter, setTagFilter] = useState<string>('all');
+  const [editingTagsId, setEditingTagsId] = useState<string | null>(null);
+  const [tagInputValue, setTagInputValue] = useState('');
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [processFilter, setProcessFilter] = useState<CurriculumProcessId | 'all'>('all');
   const [strategyFilter, setStrategyFilter] = useState<StrategyId | 'all'>('all');
@@ -266,7 +285,20 @@ export const ChallengeBankView: React.FC<ChallengeBankViewProps> = ({
   const bankStats = useMemo(() => {
     const officialCount = challenges.filter((c) => c.isOfficial).length;
     const customCount = challenges.length - officialCount;
-    return {officialCount, customCount};
+    const favoriteCount = challenges.filter((c) => c.isFavorite).length;
+    return {officialCount, customCount, favoriteCount};
+  }, [challenges]);
+
+  const allTags = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const c of challenges) {
+      for (const t of c.tags ?? []) {
+        const clean = t.trim();
+        if (!clean) continue;
+        counts.set(clean, (counts.get(clean) ?? 0) + 1);
+      }
+    }
+    return Array.from(counts.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ca'));
   }, [challenges]);
 
   const activeAdvancedFilterCount =
@@ -281,6 +313,7 @@ export const ChallengeBankView: React.FC<ChallengeBankViewProps> = ({
     topicFilter !== 'all' ||
     cycleFilter !== 'all' ||
     originFilter !== 'all' ||
+    tagFilter !== 'all' ||
     activeAdvancedFilterCount > 0;
 
   const searchTokens = useMemo(
@@ -291,6 +324,7 @@ export const ChallengeBankView: React.FC<ChallengeBankViewProps> = ({
   const clearAllFilters = () => {
     setSearchQuery('');
     setOriginFilter('all');
+    setTagFilter('all');
     setProcessFilter('all');
     setStrategyFilter('all');
     setTopicFilter('all');
@@ -310,9 +344,11 @@ export const ChallengeBankView: React.FC<ChallengeBankViewProps> = ({
       if (cycleFilter !== 'all' && getCycleForLevel(c.level) !== cycleFilter) return false;
       if (levelFilter !== 'all' && c.level !== levelFilter) return false;
       if (difficultyFilter !== 'all' && (c.difficulty ?? 3) !== difficultyFilter) return false;
+      if (originFilter === 'favorites' && !c.isFavorite) return false;
       if (originFilter === 'custom' && c.isOfficial) return false;
       if (originFilter === 'official' && !c.isOfficial) return false;
       if (originFilter === 'selected' && !selectedForPrintIds.includes(c.id)) return false;
+      if (tagFilter !== 'all' && !(c.tags ?? []).includes(tagFilter)) return false;
       if (searchTokens.length > 0 && !matchesChallengeSearch(c, searchTokens)) return false;
       return true;
     });
@@ -329,12 +365,14 @@ export const ChallengeBankView: React.FC<ChallengeBankViewProps> = ({
     });
   }, [
     challenges,
+    processFilter,
     strategyFilter,
     topicFilter,
     cycleFilter,
     levelFilter,
     difficultyFilter,
     originFilter,
+    tagFilter,
     searchTokens,
     sortBy,
     selectedForPrintIds,
@@ -997,6 +1035,7 @@ export const ChallengeBankView: React.FC<ChallengeBankViewProps> = ({
                   {(
                     [
                       {id: 'all', label: `Tots (${challenges.length})`},
+                      {id: 'favorites', label: `★ Favorits (${bankStats.favoriteCount})`},
                       {id: 'custom', label: `Propis i IA (${bankStats.customCount})`},
                       {id: 'official', label: `Base (${bankStats.officialCount})`},
                       {id: 'selected', label: `Seleccionats (${selectedForPrintIds.length})`},
@@ -1008,7 +1047,9 @@ export const ChallengeBankView: React.FC<ChallengeBankViewProps> = ({
                       onClick={() => setOriginFilter(tab.id)}
                       className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
                         originFilter === tab.id
-                          ? 'bg-teal-700 text-white'
+                          ? tab.id === 'favorites'
+                            ? 'bg-amber-600 text-white'
+                            : 'bg-teal-700 text-white'
                           : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                       }`}
                     >
@@ -1078,6 +1119,40 @@ export const ChallengeBankView: React.FC<ChallengeBankViewProps> = ({
                   )}
                 </div>
               </div>
+
+              {allTags.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500">
+                    <Tag className="h-3 w-3 text-teal-700" />
+                    <span>Etiquetes:</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setTagFilter('all')}
+                    className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+                      tagFilter === 'all'
+                        ? 'bg-slate-800 text-white'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    Totes
+                  </button>
+                  {allTags.map(([tagName, count]) => (
+                    <button
+                      key={tagName}
+                      type="button"
+                      onClick={() => setTagFilter(tagFilter === tagName ? 'all' : tagName)}
+                      className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+                        tagFilter === tagName
+                          ? 'bg-teal-700 text-white'
+                          : 'bg-teal-50 text-teal-900 ring-1 ring-inset ring-teal-200 hover:bg-teal-100'
+                      }`}
+                    >
+                      #{tagName} ({count})
+                    </button>
+                  ))}
+                </div>
+              )}
 
               {showAdvancedFilters && (
                 <div className="grid grid-cols-1 gap-2 rounded-xl bg-slate-50 p-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -1392,23 +1467,47 @@ export const ChallengeBankView: React.FC<ChallengeBankViewProps> = ({
                           )}
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => onToggleSelectForPrint(ch.id)}
-                          aria-label={`Seleccionar ${ch.title} per al dossier`}
-                          className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-semibold transition-colors ${
-                            isSelected
-                              ? 'bg-teal-50 text-teal-800'
-                              : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
-                          }`}
-                        >
-                          {isSelected ? (
-                            <CheckSquare className="h-4 w-4 text-teal-700" />
-                          ) : (
-                            <Square className="h-4 w-4" />
+                        <div className="flex shrink-0 items-center gap-1">
+                          {onToggleFavorite && (
+                            <button
+                              type="button"
+                              onClick={() => onToggleFavorite(ch.id)}
+                              aria-label={
+                                ch.isFavorite
+                                  ? `Treure ${ch.title} de favorits`
+                                  : `Marcar ${ch.title} com a favorit`
+                              }
+                              title={ch.isFavorite ? 'Treure de favorits' : 'Marcar com a favorit'}
+                              className={`inline-flex items-center justify-center rounded-md p-1 transition-colors ${
+                                ch.isFavorite
+                                  ? 'bg-amber-50 text-amber-500 hover:bg-amber-100'
+                                  : 'text-slate-400 hover:bg-slate-100 hover:text-amber-500'
+                              }`}
+                            >
+                              <Star
+                                className={`h-4 w-4 ${ch.isFavorite ? 'fill-amber-400 text-amber-500' : ''}`}
+                              />
+                            </button>
                           )}
-                          <span>{isSelected ? 'Seleccionat' : 'Seleccionar'}</span>
-                        </button>
+
+                          <button
+                            type="button"
+                            onClick={() => onToggleSelectForPrint(ch.id)}
+                            aria-label={`Seleccionar ${ch.title} per al dossier`}
+                            className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-semibold transition-colors ${
+                              isSelected
+                                ? 'bg-teal-50 text-teal-800'
+                                : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
+                            }`}
+                          >
+                            {isSelected ? (
+                              <CheckSquare className="h-4 w-4 text-teal-700" />
+                            ) : (
+                              <Square className="h-4 w-4" />
+                            )}
+                            <span>{isSelected ? 'Seleccionat' : 'Seleccionar'}</span>
+                          </button>
+                        </div>
                       </div>
 
                       <h3 className="font-display text-lg font-bold text-slate-900">{ch.title}</h3>
@@ -1419,6 +1518,106 @@ export const ChallengeBankView: React.FC<ChallengeBankViewProps> = ({
                       >
                         {ch.statement}
                       </p>
+
+                      {/* Tags row & inline tag editor */}
+                      {onUpdateTags && (
+                        <div className="space-y-1.5 pt-0.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {(ch.tags ?? []).map((tagName) => (
+                              <span
+                                key={tagName}
+                                className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-2 py-0.5 text-[10.5px] font-medium text-teal-900 ring-1 ring-inset ring-teal-200"
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setTagFilter(tagFilter === tagName ? 'all' : tagName)
+                                  }
+                                  className="hover:underline"
+                                  title={`Filtrar per #${tagName}`}
+                                >
+                                  #{tagName}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    onUpdateTags(
+                                      ch.id,
+                                      (ch.tags ?? []).filter((t) => t !== tagName),
+                                    )
+                                  }
+                                  aria-label={`Eliminar etiqueta ${tagName}`}
+                                  className="rounded-full text-teal-700/70 hover:text-teal-950"
+                                >
+                                  <X className="h-2.5 w-2.5" />
+                                </button>
+                              </span>
+                            ))}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (editingTagsId === ch.id) {
+                                  setEditingTagsId(null);
+                                  setTagInputValue('');
+                                } else {
+                                  setEditingTagsId(ch.id);
+                                  setTagInputValue('');
+                                }
+                              }}
+                              className="inline-flex items-center gap-1 rounded-full border border-dashed border-slate-300 px-2 py-0.5 text-[10.5px] font-medium text-slate-500 transition-colors hover:border-teal-500 hover:bg-teal-50/50 hover:text-teal-800"
+                            >
+                              <Tag className="h-2.5 w-2.5" />
+                              <span>{editingTagsId === ch.id ? 'Tancar' : '+ Etiqueta'}</span>
+                            </button>
+                          </div>
+
+                          {editingTagsId === ch.id && (
+                            <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-2.5 space-y-2">
+                              <form
+                                onSubmit={(e) => {
+                                  e.preventDefault();
+                                  const nextTag = tagInputValue.trim();
+                                  if (!nextTag) return;
+                                  onUpdateTags(ch.id, [...(ch.tags ?? []), nextTag]);
+                                  setTagInputValue('');
+                                }}
+                                className="flex items-center gap-1.5"
+                              >
+                                <input
+                                  type="text"
+                                  value={tagInputValue}
+                                  onChange={(e) => setTagInputValue(e.target.value)}
+                                  placeholder="Ex. 1r Trimestre, Avaluació..."
+                                  className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none"
+                                  autoFocus
+                                />
+                                <button
+                                  type="submit"
+                                  className="shrink-0 rounded-lg bg-teal-700 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-teal-800"
+                                >
+                                  Afegir
+                                </button>
+                              </form>
+                              <div className="flex flex-wrap gap-1">
+                                {SUGGESTED_BANK_TAGS.filter(
+                                  (s) => !(ch.tags ?? []).includes(s),
+                                ).map((suggestion) => (
+                                  <button
+                                    key={suggestion}
+                                    type="button"
+                                    onClick={() =>
+                                      onUpdateTags(ch.id, [...(ch.tags ?? []), suggestion])
+                                    }
+                                    className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-medium text-slate-600 hover:border-teal-400 hover:bg-teal-50 hover:text-teal-900"
+                                  >
+                                    + {suggestion}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
 
                       {isExpanded && (
                         <div className="space-y-3 border-t border-slate-100 pt-3">

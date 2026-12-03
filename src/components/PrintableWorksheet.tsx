@@ -1667,7 +1667,7 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
   };
 
   const renderTeacherSolutions = () => {
-    if (!options.includeTeacherSolution) return null;
+    if (!options.includeTeacherSolution && !options.teacherSolutionOnly) return null;
 
     const showConversationGuide = options.includeTeacherConversationGuide !== false;
 
@@ -2159,6 +2159,14 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
       );
     });
   };
+
+  if (options.teacherSolutionOnly) {
+    return (
+      <div className="space-y-8 print:space-y-0">
+        {renderTeacherSolutions()}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8 print:space-y-0">

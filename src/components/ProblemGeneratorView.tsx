@@ -1880,6 +1880,91 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
     }
   };
 
+  const [showShortcutsModal, setShowShortcutsModal] = useState(false);
+  const shortcutActionsRef = useRef({
+    generate: () => {},
+    navBack: () => {},
+    navForward: () => {},
+    save: () => {},
+    canBack: false,
+    canForward: false,
+    busy: false,
+  });
+  shortcutActionsRef.current = {
+    generate: () => {
+      void handleGenerateSingleProblem();
+    },
+    navBack: () => handleNavigateHistory(-1),
+    navForward: () => handleNavigateHistory(1),
+    save: () => {
+      if (challenge) onSaveToBank(challenge);
+    },
+    canBack: canGoBackHistory,
+    canForward: canGoForwardHistory,
+    busy: isAnyGenerating,
+  };
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isEditable = Boolean(
+        target &&
+          (target.tagName === 'INPUT' ||
+            target.tagName === 'TEXTAREA' ||
+            target.tagName === 'SELECT' ||
+            target.isContentEditable),
+      );
+
+      // Ctrl/Cmd + S saves active challenge to Bank even while editing
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        if (latestChallengeRef.current) {
+          e.preventDefault();
+          shortcutActionsRef.current.save();
+        }
+        return;
+      }
+
+      if (e.key === 'Escape' && showShortcutsModal) {
+        setShowShortcutsModal(false);
+        return;
+      }
+
+      if (isEditable) return;
+
+      // Alt + Left / Right navigates generation history
+      if (e.altKey && e.key === 'ArrowLeft') {
+        if (shortcutActionsRef.current.canBack && !shortcutActionsRef.current.busy) {
+          e.preventDefault();
+          shortcutActionsRef.current.navBack();
+        }
+        return;
+      }
+      if (e.altKey && e.key === 'ArrowRight') {
+        if (shortcutActionsRef.current.canForward && !shortcutActionsRef.current.busy) {
+          e.preventDefault();
+          shortcutActionsRef.current.navForward();
+        }
+        return;
+      }
+
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      if (e.key === '?') {
+        e.preventDefault();
+        setShowShortcutsModal((v) => !v);
+        return;
+      }
+
+      if (e.key.toLowerCase() === 'g' && !shortcutActionsRef.current.busy) {
+        e.preventDefault();
+        shortcutActionsRef.current.generate();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [showShortcutsModal]);
+
   const handleGenerateDuaVersions = async () => {
     if (!challenge) return;
     if (!challenge.statement.trim()) {
@@ -3257,16 +3342,47 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
                 <label className="ml-1 flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 px-2.5 py-1 text-xs text-slate-700 hover:bg-slate-50">
                   <input
                     type="checkbox"
-                    checked={worksheetOptions.includeTeacherSolution}
+                    checked={Boolean(
+                      worksheetOptions.includeTeacherSolution || worksheetOptions.teacherSolutionOnly,
+                    )}
                     onChange={(e) =>
                       onChangeWorksheetOptions({
                         ...worksheetOptions,
                         includeTeacherSolution: e.target.checked,
+                        teacherSolutionOnly: e.target.checked
+                          ? worksheetOptions.teacherSolutionOnly
+                          : false,
                       })
                     }
                     className="h-3.5 w-3.5 accent-teal-700"
                   />
                   <span className="whitespace-nowrap">Solucionari</span>
+                </label>
+
+                <label
+                  title="Mostra i imprimeix únicament el solucionari i la guia del professorat, sense les fitxes de l’alumnat"
+                  className={`flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs transition-colors ${
+                    worksheetOptions.teacherSolutionOnly
+                      ? 'border-orange-400 bg-orange-50 font-semibold text-orange-950'
+                      : 'border-slate-200 text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={Boolean(worksheetOptions.teacherSolutionOnly)}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      onChangeWorksheetOptions({
+                        ...worksheetOptions,
+                        teacherSolutionOnly: checked,
+                        includeTeacherSolution: checked
+                          ? true
+                          : worksheetOptions.includeTeacherSolution,
+                      });
+                    }}
+                    className="h-3.5 w-3.5 accent-orange-600"
+                  />
+                  <span className="whitespace-nowrap">Només docent</span>
                 </label>
 
                 <label className="flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 px-2.5 py-1 text-xs text-slate-700 hover:bg-slate-50">
@@ -3305,6 +3421,15 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
                   className="whitespace-nowrap text-[11px] font-medium text-slate-500 hover:text-slate-900"
                 >
                   {previewScale === 'fit' ? 'Zoom 100%' : 'Ajustar A4'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowShortcutsModal(true)}
+                  title="Veure dreceres de teclat (?)"
+                  aria-label="Dreceres de teclat"
+                  className="hidden sm:inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[11px] font-semibold text-slate-500 hover:border-teal-400 hover:text-teal-800"
+                >
+                  ?
                 </button>
               </div>
             </div>
@@ -5722,11 +5847,16 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
                       <span>Solucionari modelat (full A4 al final)</span>
                       <input
                         type="checkbox"
-                        checked={Boolean(worksheetOptions.includeTeacherSolution)}
+                        checked={Boolean(
+                          worksheetOptions.includeTeacherSolution || worksheetOptions.teacherSolutionOnly,
+                        )}
                         onChange={(e) =>
                           onChangeWorksheetOptions({
                             ...worksheetOptions,
                             includeTeacherSolution: e.target.checked,
+                            teacherSolutionOnly: e.target.checked
+                              ? worksheetOptions.teacherSolutionOnly
+                              : false,
                           })
                         }
                         className="h-4 w-4 accent-teal-700"
@@ -5746,6 +5876,24 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
                           });
                         }}
                         className="h-4 w-4 accent-teal-700"
+                      />
+                    </label>
+                    <label className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-orange-200/90 bg-orange-50/60 px-3 py-2 text-xs font-medium text-orange-950 hover:bg-orange-50">
+                      <span>Imprimir només solucionari i guia docent (sense fitxes d’alumne)</span>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(worksheetOptions.teacherSolutionOnly)}
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          onChangeWorksheetOptions({
+                            ...worksheetOptions,
+                            teacherSolutionOnly: checked,
+                            includeTeacherSolution: checked
+                              ? true
+                              : worksheetOptions.includeTeacherSolution,
+                          });
+                        }}
+                        className="h-4 w-4 shrink-0 accent-orange-600"
                       />
                     </label>
                   </div>
@@ -5786,7 +5934,13 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
                 ) : (
                   <Download className="h-3.5 w-3.5" />
                 )}
-                <span>{isExportingPdf ? 'Generant PDF...' : 'Descarregar PDF A4'}</span>
+                <span>
+                  {isExportingPdf
+                    ? 'Generant PDF...'
+                    : worksheetOptions.teacherSolutionOnly
+                      ? 'Descarregar PDF Solucionari'
+                      : 'Descarregar PDF A4'}
+                </span>
               </button>
             </div>
           </div>
@@ -5799,6 +5953,92 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
         )}
       </aside>
       </div>
+
+      {/* Keyboard Shortcuts Cheat-Sheet Modal */}
+      {showShortcutsModal && (
+        <div
+          className="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-[2px]"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Dreceres de teclat"
+          onClick={() => setShowShortcutsModal(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h2 className="font-display text-base font-bold text-slate-900">
+                  Dreceres de teclat
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Treballa més ràpid al Taller i a la Pissarra (PDI).
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowShortcutsModal(false)}
+                className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
+              >
+                Esc
+              </button>
+            </div>
+
+            <div className="space-y-2 text-xs">
+              <div className="font-semibold text-teal-800">Al Taller</div>
+              <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-slate-50/50">
+                {[
+                  {keys: ['G'], desc: 'Generar un problema nou'},
+                  {keys: ['Alt', '←'], desc: 'Anar al problema anterior de l’historial'},
+                  {keys: ['Alt', '→'], desc: 'Avançar al problema següent de l’historial'},
+                  {keys: ['Ctrl / ⌘', 'S'], desc: 'Desar o actualitzar el repte al Banc'},
+                  {keys: ['?'], desc: 'Obrir o tancar aquesta guia de dreceres'},
+                ].map((row) => (
+                  <div key={row.desc} className="flex items-center justify-between gap-3 px-3 py-2">
+                    <span className="text-slate-700">{row.desc}</span>
+                    <span className="inline-flex shrink-0 items-center gap-1">
+                      {row.keys.map((k) => (
+                        <kbd
+                          key={k}
+                          className="rounded border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-slate-700 shadow-2xs"
+                        >
+                          {k}
+                        </kbd>
+                      ))}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="pt-2 font-semibold text-teal-800">A la Pissarra (PDI)</div>
+              <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-slate-50/50">
+                {[
+                  {keys: ['←', '→'], desc: 'Canviar fase de Notice & Wonder'},
+                  {keys: ['P'], desc: 'Mostrar o amagar la pista'},
+                  {keys: ['S'], desc: 'Mostrar o amagar la solució'},
+                  {keys: ['F'], desc: 'Pantalla completa PDI'},
+                  {keys: ['T'], desc: 'Iniciar o pausar el temporitzador'},
+                ].map((row) => (
+                  <div key={row.desc} className="flex items-center justify-between gap-3 px-3 py-2">
+                    <span className="text-slate-700">{row.desc}</span>
+                    <span className="inline-flex shrink-0 items-center gap-1">
+                      {row.keys.map((k) => (
+                        <kbd
+                          key={k}
+                          className="rounded border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-slate-700 shadow-2xs"
+                        >
+                          {k}
+                        </kbd>
+                      ))}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

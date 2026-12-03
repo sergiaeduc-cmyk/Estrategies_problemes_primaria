@@ -1,0 +1,21 @@
+{
+  "name": "Laboratori de Problemes · Primària (1r a 6è)",
+  "short_name": "Lab Problemes",
+  "description": "Generador de problemes matemàtics rics, dossiers A4 i mode pissarra Notice & Wonder per a 1r a 6è de Primària.",
+  "lang": "ca",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0f766e",
+  "background_color": "#f8fafc",
+  "categories": ["education", "productivity"],
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

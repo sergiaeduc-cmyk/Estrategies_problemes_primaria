@@ -775,6 +775,10 @@ export default function App() {
               verifiable: Boolean(raw.qualityChecks?.verifiable ?? true),
             },
             isOfficial: Boolean(raw.isOfficial),
+            isFavorite: Boolean(raw.isFavorite),
+            tags: Array.isArray(raw.tags)
+              ? Array.from(new Set(raw.tags.map((t: unknown) => String(t).trim()).filter(Boolean)))
+              : undefined,
             updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : new Date().toISOString().slice(0, 10),
           }));
 
@@ -807,6 +811,31 @@ export default function App() {
     setCurrentChallenge(null);
     setSelectedForPrintIds([]);
     showToast('S’ha restaurat el banc base de reptes de 1r a 6è de Primària.');
+  };
+
+  const handleToggleFavoriteChallenge = (id: string) => {
+    setChallenges((prev) =>
+      prev.map((c) => (c.id === id ? {...c, isFavorite: !c.isFavorite} : c)),
+    );
+    setCurrentChallenge((prev) =>
+      prev && prev.id === id ? {...prev, isFavorite: !prev.isFavorite} : prev,
+    );
+  };
+
+  const handleUpdateChallengeTags = (id: string, nextTags: string[]) => {
+    const cleaned = Array.from(
+      new Set(nextTags.map((t) => t.trim()).filter(Boolean)),
+    ).slice(0, 8);
+    setChallenges((prev) =>
+      prev.map((c) =>
+        c.id === id ? {...c, tags: cleaned.length > 0 ? cleaned : undefined} : c,
+      ),
+    );
+    setCurrentChallenge((prev) =>
+      prev && prev.id === id
+        ? {...prev, tags: cleaned.length > 0 ? cleaned : undefined}
+        : prev,
+    );
   };
 
   const handleSaveDossier = (name: string, challengeIds: string[], description?: string) => {
@@ -914,9 +943,12 @@ export default function App() {
     }
 
     setIsExportingPdf(true);
+    const baseFilename = buildPdfFilename(targetList, targetList.length > 1);
     setPdfExportJob({
       challenges: targetList,
-      filename: buildPdfFilename(targetList, targetList.length > 1),
+      filename: worksheetOptions.teacherSolutionOnly
+        ? baseFilename.replace(/\.pdf$/i, '-solucionari.pdf')
+        : baseFilename,
     });
   };
 
@@ -930,11 +962,14 @@ export default function App() {
       .replace(/^-+|-+$/g, '')
       .slice(0, 40);
     setIsExportingPdf(true);
+    const baseFilename = slug
+      ? `laboratori-problemes-${slug}-${list.length}-reptes.pdf`
+      : buildPdfFilename(list, list.length > 1);
     setPdfExportJob({
       challenges: list,
-      filename: slug
-        ? `laboratori-problemes-${slug}-${list.length}-reptes.pdf`
-        : buildPdfFilename(list, list.length > 1),
+      filename: worksheetOptions.teacherSolutionOnly
+        ? baseFilename.replace(/\.pdf$/i, '-solucionari.pdf')
+        : baseFilename,
     });
   };
 
@@ -1221,6 +1256,8 @@ export default function App() {
               }}
               onDuplicateChallenge={handleDuplicateChallenge}
               onDeleteChallenge={handleDeleteChallenge}
+              onToggleFavorite={handleToggleFavoriteChallenge}
+              onUpdateTags={handleUpdateChallengeTags}
               isExportingPdf={isExportingPdf}
               onPrintSingle={(ch) => handleDownloadPdf('current', ch)}
               onNativePrintSingle={(ch) => triggerPrint('current', ch)}

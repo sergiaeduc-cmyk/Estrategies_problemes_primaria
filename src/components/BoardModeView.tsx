@@ -266,6 +266,75 @@ export const BoardModeView: React.FC<BoardModeViewProps> = ({
     }
   };
 
+  // Classroom PDI keyboard shortcuts: ArrowLeft/Right/Space for phases, P hint, S solution, F fullscreen, T timer
+  useEffect(() => {
+    const stages: RevealStage[] = ['notice', 'data', 'full'];
+    const handleBoardKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      const key = e.key.toLowerCase();
+      if (e.key === 'ArrowRight' || (e.key === ' ' && target?.tagName !== 'BUTTON')) {
+        if (e.key === ' ') e.preventDefault();
+        if (interactiveSequence) {
+          setNwStep((s) => Math.min(3, s + 1));
+        } else {
+          setRevealStage((curr) => {
+            const idx = stages.indexOf(curr);
+            return stages[Math.min(stages.length - 1, idx + 1)];
+          });
+        }
+        return;
+      }
+      if (e.key === 'ArrowLeft') {
+        if (interactiveSequence) {
+          setNwStep((s) => Math.max(1, s - 1));
+        } else {
+          setRevealStage((curr) => {
+            const idx = stages.indexOf(curr);
+            return stages[Math.max(0, idx - 1)];
+          });
+        }
+        return;
+      }
+      if (key === 'p') {
+        if (interactiveSequence) {
+          setNwShowHint1((v) => !v);
+        } else {
+          setShowHint((v) => !v);
+        }
+        return;
+      }
+      if (key === 's') {
+        if (interactiveSequence) {
+          setNwShowSolution((v) => !v);
+        } else {
+          setShowSolution((v) => !v);
+        }
+        return;
+      }
+      if (key === 'f') {
+        toggleFullscreen();
+        return;
+      }
+      if (key === 't') {
+        setTimerRunning((v) => !v);
+      }
+    };
+
+    window.addEventListener('keydown', handleBoardKeyDown);
+    return () => window.removeEventListener('keydown', handleBoardKeyDown);
+  }, [interactiveSequence]);
+
   const formatClock = (totalSec: number) => {
     const mins = Math.floor(totalSec / 60);
     const secs = totalSec % 60;
@@ -676,6 +745,15 @@ export const BoardModeView: React.FC<BoardModeViewProps> = ({
                   ? 'Mostra els nombres: quines preguntes matemàtiques podríem resoldre?'
                   : 'Enunciat complet llest per resoldre en parelles o petit grup.'}
           </span>
+        </div>
+
+        <div className="hidden sm:flex w-full flex-wrap items-center gap-x-3 gap-y-1 border-t border-slate-100 pt-2 text-[10.5px] text-slate-400">
+          <span className="font-semibold text-slate-500">Dreceres PDI:</span>
+          <span><kbd className="rounded border border-slate-200 bg-slate-50 px-1 py-0.5 font-mono text-[10px] text-slate-600">←</kbd> <kbd className="rounded border border-slate-200 bg-slate-50 px-1 py-0.5 font-mono text-[10px] text-slate-600">→</kbd> fases</span>
+          <span><kbd className="rounded border border-slate-200 bg-slate-50 px-1 py-0.5 font-mono text-[10px] text-slate-600">P</kbd> pista</span>
+          <span><kbd className="rounded border border-slate-200 bg-slate-50 px-1 py-0.5 font-mono text-[10px] text-slate-600">S</kbd> solució</span>
+          <span><kbd className="rounded border border-slate-200 bg-slate-50 px-1 py-0.5 font-mono text-[10px] text-slate-600">F</kbd> pantalla completa</span>
+          <span><kbd className="rounded border border-slate-200 bg-slate-50 px-1 py-0.5 font-mono text-[10px] text-slate-600">T</kbd> temporitzador</span>
         </div>
       </section>
       )}
