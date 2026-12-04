@@ -17,9 +17,11 @@ import {
   FolderPlus,
   GripVertical,
   Layers,
+  Link2,
   Loader2,
   Pencil,
   Plus,
+  Presentation,
   Printer,
   RotateCcw,
   Search,
@@ -58,6 +60,8 @@ import {
   formatClientErrorMessage,
   generateChallengeBatch,
 } from '../utils/batchGenerator';
+import {buildShareDossierUrl, copyTextToClipboard} from '../utils/shareChallenge';
+import {downloadChallengesAsWord} from '../utils/wordExporter';
 import {BankPrintPreviewModal} from './BankPrintPreviewModal';
 import {ChallengeDiagram} from './ChallengeDiagram';
 import {StrategyDistributionChart} from './StrategyDistributionChart';
@@ -85,6 +89,7 @@ interface ChallengeBankViewProps {
   onUpdateDossier: (updated: SavedDossier) => void;
   onDeleteDossier: (id: string) => void;
   onLoadDossier: (dossier: SavedDossier) => void;
+  onProjectDossier?: (dossier: SavedDossier) => void;
   onCreateNewChallenge: () => void;
   onAddBatchToBank: (created: Challenge[]) => void;
   onEditChallenge: (challenge: Challenge) => void;
@@ -160,6 +165,7 @@ export const ChallengeBankView: React.FC<ChallengeBankViewProps> = ({
   onUpdateDossier,
   onDeleteDossier,
   onLoadDossier,
+  onProjectDossier,
   onCreateNewChallenge,
   onAddBatchToBank,
   onEditChallenge,
@@ -180,6 +186,7 @@ export const ChallengeBankView: React.FC<ChallengeBankViewProps> = ({
   feedbackMessage,
 }) => {
   const [sectionTab, setSectionTab] = useState<BankSectionTab>('catalog');
+  const [copiedDossierLinkId, setCopiedDossierLinkId] = useState<string | null>(null);
 
   // Simplified Catalog filters
   const [searchQuery, setSearchQuery] = useState('');
@@ -2614,6 +2621,72 @@ export const ChallengeBankView: React.FC<ChallengeBankViewProps> = ({
                               <Download className="h-3.5 w-3.5" />
                               <span>PDF</span>
                             </button>
+
+                            <button
+                              type="button"
+                              disabled={dossierChallenges.length === 0}
+                              onClick={() =>
+                                downloadChallengesAsWord(
+                                  dossierChallenges,
+                                  worksheetOptions,
+                                  dossier.name,
+                                )
+                              }
+                              title="Descarregar dossier editable en format Word (.doc)"
+                              className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-teal-400 hover:bg-teal-50/70 hover:text-teal-900 disabled:opacity-45"
+                            >
+                              <FileText className="h-3.5 w-3.5 text-teal-700" />
+                              <span>Word</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              disabled={dossierChallenges.length === 0}
+                              onClick={async () => {
+                                const url = buildShareDossierUrl(
+                                  dossier.name,
+                                  dossierChallenges,
+                                  dossier.description,
+                                );
+                                const ok = await copyTextToClipboard(url);
+                                if (ok) {
+                                  setCopiedDossierLinkId(dossier.id);
+                                  window.setTimeout(
+                                    () =>
+                                      setCopiedDossierLinkId((prev) =>
+                                        prev === dossier.id ? null : prev,
+                                      ),
+                                    2600,
+                                  );
+                                }
+                              }}
+                              title="Copia un enllaç directe per compartir aquest dossier sencer amb el claustre"
+                              className={`inline-flex items-center gap-1 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors disabled:opacity-45 ${
+                                copiedDossierLinkId === dossier.id
+                                  ? 'border-teal-600 bg-teal-50 text-teal-900'
+                                  : 'border-slate-300 bg-white text-slate-700 hover:border-teal-400 hover:bg-teal-50/70 hover:text-teal-900'
+                              }`}
+                            >
+                              <Link2 className="h-3.5 w-3.5 text-teal-700" />
+                              <span>
+                                {copiedDossierLinkId === dossier.id
+                                  ? 'Enllaç copiat!'
+                                  : 'Compartir enllaç'}
+                              </span>
+                            </button>
+
+                            {onProjectDossier && (
+                              <button
+                                type="button"
+                                disabled={dossierChallenges.length === 0}
+                                onClick={() => onProjectDossier(dossier)}
+                                title="Obre aquest dossier a la Pissarra (PDI) per passar els reptes com a diapositives"
+                                className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-indigo-200 bg-indigo-50/70 px-2.5 py-1.5 text-xs font-semibold text-indigo-900 hover:bg-indigo-100 disabled:opacity-45"
+                              >
+                                <Presentation className="h-3.5 w-3.5 text-indigo-700" />
+                                <span>Projectar PDI</span>
+                              </button>
+                            )}
 
                             <button
                               type="button"

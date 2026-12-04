@@ -20,14 +20,13 @@ function base64UrlToBytes(str: string): Uint8Array {
   return bytes;
 }
 
-export function encodeChallengeToShareParam(challenge: Challenge): string {
-  // Strip potentially huge base64 image diagrams from URL payloads so links stay compact
+function toCompactSharePayload(challenge: Challenge) {
   const compactDiagram =
     challenge.diagram.type === 'image' && challenge.diagram.src.startsWith('data:')
       ? {type: 'none' as const}
       : challenge.diagram;
 
-  const minimal = {
+  return {
     v: 1,
     code: challenge.code,
     title: challenge.title,
@@ -48,9 +47,90 @@ export function encodeChallengeToShareParam(challenge: Challenge): string {
     manipulatives: challenge.manipulatives,
     numberlessStatement: challenge.numberlessStatement,
     teacherGuide: challenge.teacherGuide,
+    tags: challenge.tags,
   };
+}
 
-  const json = JSON.stringify(minimal);
+function normalizeSharedChallengeObject(
+  raw: Record<string, unknown>,
+  idxSuffix = '',
+): Challenge | null {
+  if (!raw || typeof raw !== 'object') return null;
+  if (typeof raw.title !== 'string' || typeof raw.statement !== 'string') return null;
+
+  const strategyNum = Number(raw.strategyId);
+  const strategyId: StrategyId =
+    Number.isInteger(strategyNum) && strategyNum >= 1 && strategyNum <= 12
+      ? (strategyNum as StrategyId)
+      : 1;
+
+  const validTopic = MATH_TOPICS.some((t) => t.id === raw.topicId)
+    ? (raw.topicId as MathTopicId)
+    : 'sumes-restes';
+
+  const diffNum = Number(raw.difficulty);
+  const difficulty: DifficultyLevel =
+    Number.isInteger(diffNum) && diffNum >= 1 && diffNum <= 5
+      ? (diffNum as DifficultyLevel)
+      : 3;
+
+  const toStrArr = (val: unknown): string[] =>
+    Array.isArray(val) ? val.filter((x): x is string => typeof x === 'string' && x.trim() !== '') : [];
+
+  const tags = toStrArr(raw.tags).slice(0, 8);
+
+  return {
+    id: `shared-${Date.now()}-${idxSuffix}${Math.random().toString(36).slice(2, 6)}`,
+    code: typeof raw.code === 'string' && raw.code.trim() ? raw.code.trim() : 'REPTE COMPARTIT',
+    title: raw.title.trim().slice(0, 180),
+    strategyId,
+    secondaryStrategyIds: Array.isArray(raw.secondaryStrategyIds)
+      ? raw.secondaryStrategyIds
+          .map(Number)
+          .filter((n): n is StrategyId => Number.isInteger(n) && n >= 1 && n <= 12)
+      : [],
+    topicId: validTopic,
+    level: normalizeLegacyLevel(typeof raw.level === 'string' ? raw.level : '4t Primària'),
+    difficulty,
+    statement: raw.statement.trim(),
+    hint: typeof raw.hint === 'string' ? raw.hint.trim() : '',
+    hintLevel2: typeof raw.hintLevel2 === 'string' ? raw.hintLevel2.trim() || undefined : undefined,
+    startingQuestions: toStrArr(raw.startingQuestions),
+    solutionSteps: toStrArr(raw.solutionSteps),
+    finalAnswer: typeof raw.finalAnswer === 'string' ? raw.finalAnswer.trim() : '',
+    diagram:
+      raw.diagram && typeof raw.diagram === 'object' && 'type' in raw.diagram
+        ? (raw.diagram as Challenge['diagram'])
+        : {type: 'none'},
+    lowThresholdEntry:
+      typeof raw.lowThresholdEntry === 'string' ? raw.lowThresholdEntry.trim() || undefined : undefined,
+    highCeilingExtension:
+      typeof raw.highCeilingExtension === 'string'
+        ? raw.highCeilingExtension.trim() || undefined
+        : undefined,
+    manipulatives: toStrArr(raw.manipulatives),
+    numberlessStatement:
+      typeof raw.numberlessStatement === 'string'
+        ? raw.numberlessStatement.trim() || undefined
+        : undefined,
+    teacherGuide:
+      raw.teacherGuide && typeof raw.teacherGuide === 'object'
+        ? (raw.teacherGuide as Challenge['teacherGuide'])
+        : undefined,
+    tags: tags.length > 0 ? tags : undefined,
+    qualityChecks: {
+      clearQuestion: true,
+      allDataPresent: true,
+      invitesThinking: true,
+      verifiable: true,
+    },
+    isOfficial: false,
+    updatedAt: new Date().toISOString().slice(0, 10),
+  };
+}
+
+export function encodeChallengeToShareParam(challenge: Challenge): string {
+  const json = JSON.stringify(toCompactSharePayload(challenge));
   const bytes = new TextEncoder().encode(json);
   return bytesToBase64Url(bytes);
 }
@@ -62,75 +142,7 @@ export function decodeChallengeFromShareParam(param: string): Challenge | null {
     const bytes = base64UrlToBytes(clean);
     const json = new TextDecoder().decode(bytes);
     const raw = JSON.parse(json) as Record<string, unknown>;
-    if (!raw || typeof raw !== 'object') return null;
-    if (typeof raw.title !== 'string' || typeof raw.statement !== 'string') return null;
-
-    const strategyNum = Number(raw.strategyId);
-    const strategyId: StrategyId =
-      Number.isInteger(strategyNum) && strategyNum >= 1 && strategyNum <= 12
-        ? (strategyNum as StrategyId)
-        : 1;
-
-    const validTopic = MATH_TOPICS.some((t) => t.id === raw.topicId)
-      ? (raw.topicId as MathTopicId)
-      : 'sumes-restes';
-
-    const diffNum = Number(raw.difficulty);
-    const difficulty: DifficultyLevel =
-      Number.isInteger(diffNum) && diffNum >= 1 && diffNum <= 5
-        ? (diffNum as DifficultyLevel)
-        : 3;
-
-    const toStrArr = (val: unknown): string[] =>
-      Array.isArray(val) ? val.filter((x): x is string => typeof x === 'string' && x.trim() !== '') : [];
-
-    return {
-      id: `shared-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      code: typeof raw.code === 'string' && raw.code.trim() ? raw.code.trim() : 'REPTE COMPARTIT',
-      title: raw.title.trim().slice(0, 180),
-      strategyId,
-      secondaryStrategyIds: Array.isArray(raw.secondaryStrategyIds)
-        ? raw.secondaryStrategyIds
-            .map(Number)
-            .filter((n): n is StrategyId => Number.isInteger(n) && n >= 1 && n <= 12)
-        : [],
-      topicId: validTopic,
-      level: normalizeLegacyLevel(typeof raw.level === 'string' ? raw.level : '4t Primària'),
-      difficulty,
-      statement: raw.statement.trim(),
-      hint: typeof raw.hint === 'string' ? raw.hint.trim() : '',
-      hintLevel2: typeof raw.hintLevel2 === 'string' ? raw.hintLevel2.trim() || undefined : undefined,
-      startingQuestions: toStrArr(raw.startingQuestions),
-      solutionSteps: toStrArr(raw.solutionSteps),
-      finalAnswer: typeof raw.finalAnswer === 'string' ? raw.finalAnswer.trim() : '',
-      diagram:
-        raw.diagram && typeof raw.diagram === 'object' && 'type' in raw.diagram
-          ? (raw.diagram as Challenge['diagram'])
-          : {type: 'none'},
-      lowThresholdEntry:
-        typeof raw.lowThresholdEntry === 'string' ? raw.lowThresholdEntry.trim() || undefined : undefined,
-      highCeilingExtension:
-        typeof raw.highCeilingExtension === 'string'
-          ? raw.highCeilingExtension.trim() || undefined
-          : undefined,
-      manipulatives: toStrArr(raw.manipulatives),
-      numberlessStatement:
-        typeof raw.numberlessStatement === 'string'
-          ? raw.numberlessStatement.trim() || undefined
-          : undefined,
-      teacherGuide:
-        raw.teacherGuide && typeof raw.teacherGuide === 'object'
-          ? (raw.teacherGuide as Challenge['teacherGuide'])
-          : undefined,
-      qualityChecks: {
-        clearQuestion: true,
-        allDataPresent: true,
-        invitesThinking: true,
-        verifiable: true,
-      },
-      isOfficial: false,
-      updatedAt: new Date().toISOString().slice(0, 10),
-    };
+    return normalizeSharedChallengeObject(raw);
   } catch {
     return null;
   }
@@ -146,6 +158,89 @@ export function buildShareChallengeUrl(challenge: Challenge): string {
     return `${base}?repte=${encoded}`;
   }
   return `https://estrategiesproblemesprimaria.vercel.app/?repte=${encoded}`;
+}
+
+export interface SharedDossierPayload {
+  name: string;
+  description?: string;
+  challenges: Challenge[];
+}
+
+export function encodeDossierToShareParam(
+  name: string,
+  challenges: Challenge[],
+  description?: string,
+): string {
+  const capped = challenges.slice(0, 12).map((ch) => {
+    const full = toCompactSharePayload(ch);
+    // Keep dossier URL compact by trimming verbose optional guide fields when sharing many challenges
+    return {
+      code: full.code,
+      title: full.title,
+      strategyId: full.strategyId,
+      topicId: full.topicId,
+      level: full.level,
+      difficulty: full.difficulty,
+      statement: full.statement,
+      hint: full.hint,
+      hintLevel2: full.hintLevel2,
+      startingQuestions: full.startingQuestions,
+      solutionSteps: full.solutionSteps,
+      finalAnswer: full.finalAnswer,
+      diagram: full.diagram,
+      highCeilingExtension: full.highCeilingExtension,
+      tags: full.tags,
+    };
+  });
+  const payload = {
+    v: 1,
+    n: name.trim().slice(0, 120) || 'Dossier compartit',
+    d: description?.trim().slice(0, 260) || undefined,
+    c: capped,
+  };
+  const bytes = new TextEncoder().encode(JSON.stringify(payload));
+  return bytesToBase64Url(bytes);
+}
+
+export function decodeDossierFromShareParam(param: string): SharedDossierPayload | null {
+  try {
+    const clean = param.trim();
+    if (!clean || clean.length > 90000) return null;
+    const bytes = base64UrlToBytes(clean);
+    const raw = JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>;
+    if (!raw || typeof raw !== 'object' || !Array.isArray(raw.c)) return null;
+    const name =
+      typeof raw.n === 'string' && raw.n.trim() ? raw.n.trim().slice(0, 120) : 'Dossier compartit';
+    const description =
+      typeof raw.d === 'string' && raw.d.trim() ? raw.d.trim().slice(0, 260) : undefined;
+    const challenges = raw.c
+      .map((item, idx) =>
+        item && typeof item === 'object'
+          ? normalizeSharedChallengeObject(item as Record<string, unknown>, `${idx}-`)
+          : null,
+      )
+      .filter((c): c is Challenge => Boolean(c));
+    if (challenges.length === 0) return null;
+    return {name, description, challenges};
+  } catch {
+    return null;
+  }
+}
+
+export function buildShareDossierUrl(
+  name: string,
+  challenges: Challenge[],
+  description?: string,
+): string {
+  const encoded = encodeDossierToShareParam(name, challenges, description);
+  if (
+    typeof window !== 'undefined' &&
+    (window.location.protocol === 'http:' || window.location.protocol === 'https:')
+  ) {
+    const base = `${window.location.origin}${window.location.pathname}`;
+    return `${base}?dossier=${encoded}`;
+  }
+  return `https://estrategiesproblemesprimaria.vercel.app/?dossier=${encoded}`;
 }
 
 function escapeHtml(text: string): string {

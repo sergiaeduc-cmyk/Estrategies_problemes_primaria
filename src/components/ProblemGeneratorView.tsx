@@ -34,6 +34,9 @@ import {
   Square,
   Trash2,
   Undo2,
+  Upload,
+  Volume2,
+  VolumeX,
   Zap,
 } from 'lucide-react';
 import {
@@ -105,6 +108,14 @@ import {
   copyChallengeForDocs,
   copyTextToClipboard,
 } from '../utils/shareChallenge';
+import {
+  applyComprehensionModeToChallenge,
+  COMPREHENSION_MODES,
+  type ComprehensionModeId,
+} from '../utils/comprehensionModes';
+import {isSpeechSupported, speakCatalanText, stopSpeaking} from '../utils/speechReader';
+import {downloadChallengesAsWord} from '../utils/wordExporter';
+import {exportSchoolProfileJson, parseSchoolProfileJson} from '../utils/schoolProfile';
 
 export type GeneratorTab = 'challenge' | 'worksheet';
 
@@ -122,6 +133,7 @@ interface SavedGeneratorConfig {
   customTheme?: string;
   preferredDiagramType?: string;
   statementTone?: StatementToneId;
+  comprehensionMode?: ComprehensionModeId;
   customConditions?: string;
   showHeaderStyleDrawer?: boolean;
   batchCount?: number;
@@ -680,6 +692,9 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
   const [statementTone, setStatementTone] = useState<StatementToneId>(
     savedConfig.statementTone ?? 'equilibrat',
   );
+  const [comprehensionMode, setComprehensionMode] = useState<ComprehensionModeId>(
+    savedConfig.comprehensionMode ?? 'normal',
+  );
   const [customConditions, setCustomConditions] = useState<string>(
     savedConfig.customConditions ?? '',
   );
@@ -846,6 +861,116 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
     }
   };
 
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const speechAvailable = isSpeechSupported();
+
+  useEffect(() => {
+    return () => stopSpeaking();
+  }, []);
+
+  useEffect(() => {
+    stopSpeaking();
+    setIsSpeaking(false);
+  }, [challenge?.id]);
+
+  const handleToggleReadAloud = () => {
+    if (!challenge) return;
+    if (isSpeaking) {
+      stopSpeaking();
+      setIsSpeaking(false);
+      return;
+    }
+    const text = `${challenge.title}. ${challenge.statement}`;
+    speakCatalanText(text, {
+      onStart: () => setIsSpeaking(true),
+      onEnd: () => setIsSpeaking(false),
+    });
+  };
+
+  const applyWorksheetPreset = (
+    presetId: 'clean-exam' | 'guided-polya' | 'station-corner' | 'early-primary',
+  ) => {
+    if (presetId === 'clean-exam') {
+      onChangeWorksheetOptions({
+        ...worksheetOptions,
+        format: 'guided',
+        earlyPrimaryMode: 'off',
+        includeScaffoldingCards: 'off',
+        showHeaderFields: true,
+        showDiagram: true,
+        showHint: false,
+        showHintLevel2: false,
+        showGuidingQuestions: false,
+        showPolyaSteps: false,
+        showDifficultyBadge: false,
+        showManipulatives: false,
+        showHighCeiling: false,
+        showMetacognition: false,
+        teacherSolutionOnly: false,
+      });
+      showToast('Preset aplicat: «Fitxa neta / Examen» (només enunciat, esquema i espai de càlcul).');
+      return;
+    }
+    if (presetId === 'guided-polya') {
+      onChangeWorksheetOptions({
+        ...worksheetOptions,
+        format: 'guided',
+        earlyPrimaryMode: 'off',
+        includeScaffoldingCards: 'off',
+        showHeaderFields: true,
+        showDiagram: true,
+        showHint: true,
+        showHintLevel2: false,
+        showGuidingQuestions: true,
+        showPolyaSteps: true,
+        showDifficultyBadge: true,
+        showManipulatives: false,
+        showHighCeiling: true,
+        showMetacognition: true,
+        teacherSolutionOnly: false,
+      });
+      showToast('Preset aplicat: «Fitxa guiada (Pólya)» amb passos, pista i autoavaluació.');
+      return;
+    }
+    if (presetId === 'station-corner') {
+      onChangeWorksheetOptions({
+        ...worksheetOptions,
+        format: 'station-poster',
+        earlyPrimaryMode: 'off',
+        includeScaffoldingCards: 'on',
+        scaffoldingCardHints: true,
+        scaffoldingCardLowHigh: true,
+        showHeaderFields: false,
+        showDiagram: true,
+        showHint: true,
+        showGuidingQuestions: true,
+        showManipulatives: false,
+        showHighCeiling: true,
+        teacherSolutionOnly: false,
+      });
+      showToast('Preset aplicat: «Racó autònom» (cartell d’estació + targetes bastida retallables).');
+      return;
+    }
+    onChangeWorksheetOptions({
+      ...worksheetOptions,
+      format: 'guided',
+      earlyPrimaryMode: 'on',
+      fontFamily: 'pal',
+      fontSize: 'gran',
+      includeScaffoldingCards: 'off',
+      showHeaderFields: true,
+      showDiagram: true,
+      showHint: false,
+      showHintLevel2: false,
+      showGuidingQuestions: false,
+      showPolyaSteps: false,
+      showManipulatives: false,
+      showMetacognition: false,
+      teacherSolutionOnly: false,
+    });
+    showToast('Preset aplicat: «Cicle Inicial (1r–2n)» amb lletra de pal gran i espai obert.');
+  };
+
   const hasMountedConfigRef = useRef(false);
   const onRecordAutosaveRef = useRef(onRecordAutosave);
   onRecordAutosaveRef.current = onRecordAutosave;
@@ -861,6 +986,7 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
     customTheme,
     preferredDiagramType,
     statementTone,
+    comprehensionMode,
     customConditions,
     showHeaderStyleDrawer,
     batchCount,
@@ -898,6 +1024,7 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
     customTheme,
     preferredDiagramType,
     statementTone,
+    comprehensionMode,
     customConditions,
     showHeaderStyleDrawer,
     batchCount,
@@ -1076,17 +1203,20 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
     nextDiff: DifficultyLevel,
     toastLabel: string,
   ) => {
-    const localChallenge = generateLocalProblem({
-      strategyId: nextStrategyId,
-      topicId: nextTopicId,
-      level: nextLevel,
-      difficulty: nextDiff,
-      customSetting: customSetting.trim(),
-      preferredDiagramType,
-      avoidTitles: allChallenges.map((c) => c.title),
-      previousStatement: challenge?.statement,
-      codeNumber: allChallenges.length + 1,
-    });
+    const localChallenge = applyComprehensionModeToChallenge(
+      generateLocalProblem({
+        strategyId: nextStrategyId,
+        topicId: nextTopicId,
+        level: nextLevel,
+        difficulty: nextDiff,
+        customSetting: customSetting.trim(),
+        preferredDiagramType,
+        avoidTitles: allChallenges.map((c) => c.title),
+        previousStatement: challenge?.statement,
+        codeNumber: allChallenges.length + 1,
+      }),
+      comprehensionMode,
+    );
     lastAutoGeneratedStatementRef.current = localChallenge.statement;
     syncedKeyRef.current = `${localChallenge.id}::${localChallenge.statement}`;
     setDuaVersions([]);
@@ -1235,6 +1365,15 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
         ? `${matchedPresetTheme.label}: ${matchedPresetTheme.promptDescription}`
         : themeChoice;
 
+  const activeComprehensionMeta =
+    COMPREHENSION_MODES.find((m) => m.id === comprehensionMode) ?? COMPREHENSION_MODES[0];
+  const resolvedCustomConditions = [
+    customConditions.trim(),
+    activeComprehensionMeta.aiInstruction,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
   const handleGenerateSingleProblem = async () => {
     setLastAiAction('full');
     setIsGenerating(true);
@@ -1245,18 +1384,21 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
     onSelectPreviewDossierId(null);
 
     const applyLocalSingle = (fallbackReason?: string) => {
-      const localChallenge = generateLocalProblem({
-        strategyId: selectedStrategy.id,
-        topicId: selectedTopic.id,
-        level: activeLevel,
-        difficulty: activeDifficulty,
-        customSetting: resolvedCustomSetting,
-        themeLabel: matchedPresetTheme?.label,
-        preferredDiagramType,
-        avoidTitles,
-        previousStatement: challenge?.statement,
-        codeNumber: allChallenges.length + 1,
-      });
+      const localChallenge = applyComprehensionModeToChallenge(
+        generateLocalProblem({
+          strategyId: selectedStrategy.id,
+          topicId: selectedTopic.id,
+          level: activeLevel,
+          difficulty: activeDifficulty,
+          customSetting: resolvedCustomSetting,
+          themeLabel: matchedPresetTheme?.label,
+          preferredDiagramType,
+          avoidTitles,
+          previousStatement: challenge?.statement,
+          codeNumber: allChallenges.length + 1,
+        }),
+        comprehensionMode,
+      );
       lastAutoGeneratedStatementRef.current = localChallenge.statement;
       syncedKeyRef.current = `${localChallenge.id}::${localChallenge.statement}`;
       setDuaVersions([]);
@@ -1268,7 +1410,7 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
       onChangePreviewScope('current');
       showToast(
         fallbackReason ||
-          `Nou repte generat per a ${activeLevel} («${selectedStrategy.name}»).`,
+          `Nou repte generat per a ${activeLevel} («${selectedStrategy.name}»${comprehensionMode !== 'normal' ? ` · ${activeComprehensionMeta.shortLabel}` : ''}).`,
       );
     };
 
@@ -1296,7 +1438,7 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
         difficulty: activeDifficulty,
         customSetting: resolvedCustomSetting,
         theme2026: resolvedTheme2026,
-        customConditions,
+        customConditions: resolvedCustomConditions,
         preferredDiagramType,
         statementTone,
         avoidTitles,
@@ -1509,17 +1651,20 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
     setAiError(null);
 
     const applyLocalStatement = () => {
-      const fresh = generateLocalProblem({
-        strategyId: selectedStrategy.id,
-        topicId: selectedTopic.id,
-        level: challenge.level,
-        difficulty: activeDifficulty,
-        customSetting: resolvedCustomSetting,
-        themeLabel: matchedPresetTheme?.label,
-        preferredDiagramType,
-        avoidTitles,
-        previousStatement: challenge.statement,
-      });
+      const fresh = applyComprehensionModeToChallenge(
+        generateLocalProblem({
+          strategyId: selectedStrategy.id,
+          topicId: selectedTopic.id,
+          level: challenge.level,
+          difficulty: activeDifficulty,
+          customSetting: resolvedCustomSetting,
+          themeLabel: matchedPresetTheme?.label,
+          preferredDiagramType,
+          avoidTitles,
+          previousStatement: challenge.statement,
+        }),
+        comprehensionMode,
+      );
       syncedKeyRef.current = `${challenge.id}::${fresh.statement}`;
       const updatedChallenge: Challenge = {
         ...challenge,
@@ -1557,7 +1702,7 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
         difficulty: activeDifficulty,
         customSetting: resolvedCustomSetting,
         theme2026: resolvedTheme2026,
-        customConditions,
+        customConditions: resolvedCustomConditions,
         preferredDiagramType,
         statementTone,
         avoidTitles,
@@ -2673,6 +2818,7 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
                   customSetting.trim() !== '' ||
                   themeChoice !== '__AUTO__' ||
                   statementTone !== 'equilibrat' ||
+                  comprehensionMode !== 'normal' ||
                   preferredDiagramType !== '__AUTO__' ||
                   customConditions.trim() !== '';
                 return (
@@ -3043,6 +3189,49 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
                           );
                         })}
                       </div>
+                    </div>
+
+                    {/* Modalitat de comprensió lectora matemàtica (#9) */}
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                        <span className="font-semibold text-slate-700">
+                          Modalitat d’enunciat (comprensió lectora)
+                        </span>
+                        <span className="font-medium text-teal-700">
+                          {activeComprehensionMeta.shortLabel}
+                        </span>
+                      </div>
+                      <div
+                        className="grid grid-cols-2 gap-1 rounded-lg bg-slate-200/60 p-1 sm:grid-cols-4"
+                        role="radiogroup"
+                        aria-label="Modalitat d’enunciat"
+                      >
+                        {COMPREHENSION_MODES.map((mode) => {
+                          const active = comprehensionMode === mode.id;
+                          return (
+                            <button
+                              key={mode.id}
+                              type="button"
+                              role="radio"
+                              aria-checked={active}
+                              onClick={() => setComprehensionMode(mode.id)}
+                              title={mode.description}
+                              className={`whitespace-nowrap rounded-md px-2 py-1 text-center text-[11px] font-medium transition-colors ${
+                                active
+                                  ? 'bg-teal-700 text-white shadow-xs'
+                                  : 'text-slate-600 hover:bg-white/80 hover:text-slate-900'
+                              }`}
+                            >
+                              {mode.shortLabel}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {comprehensionMode !== 'normal' && (
+                        <p className="text-[11px] leading-snug text-teal-800">
+                          {activeComprehensionMeta.description}
+                        </p>
+                      )}
                     </div>
 
                     {/* Condicions extra */}
@@ -4018,24 +4207,49 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
                           {challenge.code} · {isExistingInBank ? 'Desada al Banc' : 'Esborrany actiu'}
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onChangeWorksheetOptions({
-                            ...worksheetOptions,
-                            easyReadingHighlight: !worksheetOptions.easyReadingHighlight,
-                          })
-                        }
-                        title="Ressalta automàticament les dades numèriques clau i la pregunta dins de l’enunciat"
-                        className={`inline-flex items-center gap-1 whitespace-nowrap rounded-lg border px-2 py-1 text-[11px] font-semibold transition-colors ${
-                          worksheetOptions.easyReadingHighlight
-                            ? 'border-amber-500 bg-amber-100 text-amber-950'
-                            : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-amber-400 hover:bg-amber-50/70'
-                        }`}
-                      >
-                        <Highlighter className="h-3 w-3" />
-                        <span>Lectura fàcil</span>
-                      </button>
+                      <div className="flex items-center gap-1.5">
+                        {speechAvailable && (
+                          <button
+                            type="button"
+                            onClick={handleToggleReadAloud}
+                            title={
+                              isSpeaking
+                                ? 'Aturar lectura en veu alta'
+                                : 'Escolta l’enunciat llegit en veu alta en català (DUA)'
+                            }
+                            className={`inline-flex items-center gap-1 whitespace-nowrap rounded-lg border px-2 py-1 text-[11px] font-semibold transition-colors ${
+                              isSpeaking
+                                ? 'border-teal-700 bg-teal-700 text-white'
+                                : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-teal-400 hover:bg-teal-50/70'
+                            }`}
+                          >
+                            {isSpeaking ? (
+                              <VolumeX className="h-3 w-3" />
+                            ) : (
+                              <Volume2 className="h-3 w-3 text-teal-700" />
+                            )}
+                            <span>{isSpeaking ? 'Aturar' : 'Llegir'}</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onChangeWorksheetOptions({
+                              ...worksheetOptions,
+                              easyReadingHighlight: !worksheetOptions.easyReadingHighlight,
+                            })
+                          }
+                          title="Ressalta automàticament les dades numèriques clau i la pregunta dins de l’enunciat"
+                          className={`inline-flex items-center gap-1 whitespace-nowrap rounded-lg border px-2 py-1 text-[11px] font-semibold transition-colors ${
+                            worksheetOptions.easyReadingHighlight
+                              ? 'border-amber-500 bg-amber-100 text-amber-950'
+                              : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-amber-400 hover:bg-amber-50/70'
+                          }`}
+                        >
+                          <Highlighter className="h-3 w-3" />
+                          <span>Lectura fàcil</span>
+                        </button>
+                      </div>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -4077,7 +4291,20 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
                         className="inline-flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-700 transition-colors hover:border-teal-300 hover:bg-teal-50/70 hover:text-teal-900"
                       >
                         <ClipboardCopy className="h-3 w-3 text-teal-700" />
-                        <span>Copiar per a Docs</span>
+                        <span>Copiar Docs</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          downloadChallengesAsWord([challenge], worksheetOptions, challenge.title);
+                          showToast('Fitxa editable descarregada en format Word (.doc).');
+                        }}
+                        title="Descarrega la fitxa editable en format Microsoft Word / LibreOffice (.doc)"
+                        className="inline-flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-700 transition-colors hover:border-teal-300 hover:bg-teal-50/70 hover:text-teal-900"
+                      >
+                        <FileText className="h-3 w-3 text-teal-700" />
+                        <span>Word (.doc)</span>
                       </button>
 
                       <button
@@ -5159,6 +5386,56 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
                 </button>
               </div>
 
+            {/* 1-Click A4 Worksheet Presets (#1) */}
+            <div className="rounded-xl border border-indigo-200/70 bg-indigo-50/35 p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-indigo-950">
+                  Plantilles ràpides (1 clic)
+                </span>
+                <span className="text-[10.5px] text-indigo-800/80">
+                  Configura totes les caselles de cop
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {(
+                  [
+                    {
+                      id: 'clean-exam',
+                      label: 'Fitxa neta / Examen',
+                      sub: 'Enunciat + esquema + càlcul',
+                    },
+                    {
+                      id: 'guided-polya',
+                      label: 'Fitxa guiada (Pólya)',
+                      sub: 'Passos, pista i autoavaluació',
+                    },
+                    {
+                      id: 'station-corner',
+                      label: 'Racó autònom',
+                      sub: 'Cartell + targetes bastida',
+                    },
+                    {
+                      id: 'early-primary',
+                      label: 'Cicle Inicial (1r–2n)',
+                      sub: 'Lletra de pal gran i obert',
+                    },
+                  ] as const
+                ).map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => applyWorksheetPreset(preset.id)}
+                    className="rounded-lg border border-indigo-200/80 bg-white px-2.5 py-2 text-left transition-colors hover:border-indigo-500 hover:bg-indigo-50/60"
+                  >
+                    <div className="text-[11.5px] font-semibold text-slate-900">
+                      {preset.label}
+                    </div>
+                    <div className="text-[10px] text-slate-500">{preset.sub}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <label className="block text-xs font-semibold text-slate-700">
               Text de capçalera de la fitxa
               <input
@@ -5409,6 +5686,59 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
               )}
             </div>
 
+            {/* Exportable / Importable School Profile (#10) */}
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-slate-800">
+                  Perfil del centre (compartir amb el claustre)
+                </span>
+              </div>
+              <p className="text-[10.5px] leading-snug text-slate-600">
+                Desa en un arxiu `.json` el nom i logotip de l’escola, la tipografia i el preset de fitxa perquè qualsevol mestre del centre l’importi en 1 clic.
+              </p>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    exportSchoolProfileJson(worksheetOptions);
+                    showToast('Perfil del centre exportat (.json) llest per compartir amb el claustre.');
+                  }}
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 transition-colors hover:border-indigo-400 hover:bg-indigo-50/60 hover:text-indigo-900"
+                >
+                  <Download className="h-3.5 w-3.5 text-indigo-700" />
+                  <span>Exportar perfil (.json)</span>
+                </button>
+                <label className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-indigo-200 bg-indigo-50/70 px-2.5 py-1.5 text-[11px] font-semibold text-indigo-900 transition-colors hover:bg-indigo-100/70">
+                  <Upload className="h-3.5 w-3.5 text-indigo-700" />
+                  <span>Importar perfil</span>
+                  <input
+                    type="file"
+                    accept=".json,application/json"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      if (!file) return;
+                      const reader = new FileReader();
+                      reader.onload = () => {
+                        const res = parseSchoolProfileJson(
+                          String(reader.result ?? ''),
+                          worksheetOptions,
+                        );
+                        if (res) {
+                          onChangeWorksheetOptions(res.options);
+                          showToast(`Perfil del centre «${res.schoolName}» aplicat correctament!`);
+                        } else {
+                          showToast('El fitxer seleccionat no és un perfil de centre vàlid.');
+                        }
+                      };
+                      reader.readAsText(file);
+                    }}
+                  />
+                </label>
+              </div>
+            </div>
+
             {/* Age-Adaptive Typography & Dossier Reading Accessibility */}
             {(() => {
               const previewLevel =
@@ -5652,7 +5982,7 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
                         1. Què s’inclou a la fitxa de l’alumnat
                       </span>
                       <p className="text-[10.5px] text-slate-500">
-                        Elements visibles al full de treball que reben els infants (inclou manipulatius).
+                        Elements visibles al full de treball que reben els infants.
                       </p>
                     </div>
 
@@ -5910,38 +6240,66 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
               >
                 ← Tornar a Pas 1 · Repte
               </button>
-              <button
-                type="button"
-                disabled={
-                  isExportingPdf ||
-                  (effectivePreviewScope === 'current' && !challenge) ||
-                  (effectivePreviewScope === 'batch' && batchChallenges.length === 0) ||
-                  (effectivePreviewScope === 'dossier' && selectedDossierChallenges.length === 0)
-                }
-                onClick={() => {
-                  if (effectivePreviewScope === 'dossier' && activePreviewDossier) {
-                    onDownloadPdfList(selectedDossierChallenges, activePreviewDossier.name);
-                  } else if (effectivePreviewScope === 'batch') {
-                    onDownloadPdfBatch();
-                  } else {
-                    onDownloadPdfCurrent();
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={
+                    (effectivePreviewScope === 'current' && !challenge) ||
+                    (effectivePreviewScope === 'batch' && batchChallenges.length === 0) ||
+                    (effectivePreviewScope === 'dossier' && selectedDossierChallenges.length === 0)
                   }
-                }}
-                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-indigo-700 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {isExportingPdf ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Download className="h-3.5 w-3.5" />
-                )}
-                <span>
-                  {isExportingPdf
-                    ? 'Generant PDF...'
-                    : worksheetOptions.teacherSolutionOnly
-                      ? 'Descarregar PDF Solucionari'
-                      : 'Descarregar PDF A4'}
-                </span>
-              </button>
+                  onClick={() => {
+                    if (effectivePreviewScope === 'dossier' && activePreviewDossier) {
+                      downloadChallengesAsWord(
+                        selectedDossierChallenges,
+                        worksheetOptions,
+                        activePreviewDossier.name,
+                      );
+                    } else if (effectivePreviewScope === 'batch') {
+                      downloadChallengesAsWord(batchChallenges, worksheetOptions, 'seleccio');
+                    } else if (challenge) {
+                      downloadChallengesAsWord([challenge], worksheetOptions, challenge.title);
+                    }
+                    showToast('Document editable descarregat en format Word (.doc).');
+                  }}
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-indigo-200 bg-white px-3 py-2 text-xs font-semibold text-indigo-900 transition-colors hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <FileText className="h-3.5 w-3.5 text-indigo-700" />
+                  <span>Word (.doc)</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={
+                    isExportingPdf ||
+                    (effectivePreviewScope === 'current' && !challenge) ||
+                    (effectivePreviewScope === 'batch' && batchChallenges.length === 0) ||
+                    (effectivePreviewScope === 'dossier' && selectedDossierChallenges.length === 0)
+                  }
+                  onClick={() => {
+                    if (effectivePreviewScope === 'dossier' && activePreviewDossier) {
+                      onDownloadPdfList(selectedDossierChallenges, activePreviewDossier.name);
+                    } else if (effectivePreviewScope === 'batch') {
+                      onDownloadPdfBatch();
+                    } else {
+                      onDownloadPdfCurrent();
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-indigo-700 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {isExportingPdf ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Download className="h-3.5 w-3.5" />
+                  )}
+                  <span>
+                    {isExportingPdf
+                      ? 'Generant PDF...'
+                      : worksheetOptions.teacherSolutionOnly
+                        ? 'Descarregar PDF Solucionari'
+                        : 'Descarregar PDF A4'}
+                  </span>
+                </button>
+              </div>
             </div>
           </div>
         )}

@@ -8,6 +8,7 @@ import {
   Edit3,
   Eye,
   EyeOff,
+  FolderOpen,
   HelpCircle,
   Highlighter,
   Lightbulb,
@@ -23,6 +24,8 @@ import {
   Sparkles,
   Sun,
   Unlock,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import {
   getCycleForLevel,
@@ -31,18 +34,22 @@ import {
   MATH_TOPICS,
   STRATEGIES,
 } from '../data/gimcamaticaData';
-import type {Challenge} from '../types/gimcamatica';
+import type {Challenge, SavedDossier} from '../types/gimcamatica';
 import {
   buildAutomaticNumberlessStatement,
   buildStatementWithoutQuestion,
   extractQuestionSentence,
   renderEasyReadingStatement,
 } from '../utils/easyReading';
+import {isSpeechSupported, speakCatalanText, stopSpeaking} from '../utils/speechReader';
 import {ChallengeDiagram} from './ChallengeDiagram';
 
 interface BoardModeViewProps {
   challenge: Challenge;
   challenges: Challenge[];
+  dossiers?: SavedDossier[];
+  activeDossierId?: string | null;
+  onSelectDossierId?: (id: string | null) => void;
   onSelectChallenge: (challenge: Challenge) => void;
   onBackToGenerator: () => void;
 }
@@ -54,6 +61,9 @@ type RevealStage = 'notice' | 'data' | 'full';
 export const BoardModeView: React.FC<BoardModeViewProps> = ({
   challenge,
   challenges,
+  dossiers = [],
+  activeDossierId = null,
+  onSelectDossierId,
   onSelectChallenge,
   onBackToGenerator,
 }) => {
@@ -142,11 +152,34 @@ export const BoardModeView: React.FC<BoardModeViewProps> = ({
     setNwShowHint1(false);
     setNwShowHint2(false);
     setNwShowSolution(false);
+    stopSpeaking();
+    setIsSpeaking(false);
   }, [challenge.id]);
 
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const speechAvailable = isSpeechSupported();
+
+  useEffect(() => {
+    return () => stopSpeaking();
+  }, []);
+
+  const activeDossier = useMemo(
+    () => (activeDossierId ? dossiers.find((d) => d.id === activeDossierId) ?? null : null),
+    [dossiers, activeDossierId],
+  );
+
+  const scopedChallenges = useMemo(() => {
+    if (!activeDossier) return challenges;
+    const byId = new Map(challenges.map((c) => [c.id, c]));
+    const list = activeDossier.challengeIds
+      .map((id) => byId.get(id))
+      .filter((c): c is Challenge => Boolean(c));
+    return list.length > 0 ? list : challenges;
+  }, [activeDossier, challenges]);
+
   const currentIndex = useMemo(
-    () => challenges.findIndex((c) => c.id === challenge.id),
-    [challenges, challenge.id],
+    () => scopedChallenges.findIndex((c) => c.id === challenge.id),
+    [scopedChallenges, challenge.id],
   );
 
   const strategy = STRATEGIES.find((s) => s.id === challenge.strategyId) ?? STRATEGIES[0];
@@ -180,6 +213,26 @@ export const BoardModeView: React.FC<BoardModeViewProps> = ({
     }
     return challenge.statement;
   }, [challenge.statement, dataWithoutQuestionText, numberlessText, revealStage]);
+
+  const handleToggleReadAloud = () => {
+    if (isSpeaking) {
+      stopSpeaking();
+      setIsSpeaking(false);
+      return;
+    }
+    const textToRead = interactiveSequence
+      ? nwStep === 1
+        ? numberlessText
+        : nwStep === 2
+          ? dataWithoutQuestionText
+          : challenge.statement
+      : displayedStatement;
+    const fullSpeech = `${challenge.title}. ${textToRead}`;
+    speakCatalanText(fullSpeech, {
+      onStart: () => setIsSpeaking(true),
+      onEnd: () => setIsSpeaking(false),
+    });
+  };
 
   const startInteractiveSequence = () => {
     setInteractiveSequence(true);
@@ -222,10 +275,10 @@ export const BoardModeView: React.FC<BoardModeViewProps> = ({
         : 'text-sm sm:text-base lg:text-lg leading-relaxed';
 
   const handleStepChallenge = (delta: number) => {
-    if (challenges.length === 0) return;
+    if (scopedChallenges.length === 0) return;
     const baseIdx = currentIndex >= 0 ? currentIndex : 0;
-    const nextIdx = (baseIdx + delta + challenges.length) % challenges.length;
-    onSelectChallenge(challenges[nextIdx]);
+    const nextIdx = (baseIdx + delta + scopedChallenges.length) % scopedChallenges.length;
+    onSelectChallenge(scopedChallenges[nextIdx]);
   };
 
   const toggleFullscreen = async () => {
@@ -266,7 +319,7 @@ export const BoardModeView: React.FC<BoardModeViewProps> = ({
     }
   };
 
-  // Classroom PDI keyboard shortcuts: ArrowLeft/Right/Space for phases, P hint, S solution, F fullscreen, T timer
+  // Classroom PDI keyboard shortcuts: ArrowLeft/Right/Space phases, PageUp/PageDown or Shift+Arrows slides, P hint, S solution, F fullscreen, T timer, R read aloud
   useEffect(() => {
     const stages: RevealStage[] = ['notice', 'data', 'full'];
     const handleBoardKeyDown = (e: KeyboardEvent) => {
@@ -279,6 +332,18 @@ export const BoardModeView: React.FC<BoardModeViewProps> = ({
           target.tagName === 'SELECT' ||
           target.isContentEditable)
       ) {
+        return;
+      }
+
+      // Slide navigation for presentation remotes / dossier projection
+      if (e.key === 'PageDown' || (e.shiftKey && e.key === 'ArrowRight')) {
+        e.preventDefault();
+        handleStepChallenge(1);
+        return;
+      }
+      if (e.key === 'PageUp' || (e.shiftKey && e.key === 'ArrowLeft')) {
+        e.preventDefault();
+        handleStepChallenge(-1);
         return;
       }
 
@@ -328,12 +393,16 @@ export const BoardModeView: React.FC<BoardModeViewProps> = ({
       }
       if (key === 't') {
         setTimerRunning((v) => !v);
+        return;
+      }
+      if (key === 'r' && speechAvailable) {
+        handleToggleReadAloud();
       }
     };
 
     window.addEventListener('keydown', handleBoardKeyDown);
     return () => window.removeEventListener('keydown', handleBoardKeyDown);
-  }, [interactiveSequence]);
+  }, [interactiveSequence, scopedChallenges, currentIndex, isSpeaking, displayedStatement, nwStep]);
 
   const formatClock = (totalSec: number) => {
     const mins = Math.floor(totalSec / 60);
@@ -376,14 +445,49 @@ export const BoardModeView: React.FC<BoardModeViewProps> = ({
       {/* Teacher PDI Control Strip (hidden automatically in Visualització simplificada) */}
       {!simplifiedMode && (
       <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
-        {/* Challenge Navigation */}
+        {/* Challenge & Dossier Slide Navigation */}
         <div className="flex flex-wrap items-center gap-2">
+          {dossiers.length > 0 && onSelectDossierId && (
+            <div className="flex items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50/60 px-2 py-1">
+              <FolderOpen className="h-3.5 w-3.5 shrink-0 text-teal-700" />
+              <select
+                aria-label="Projectar dossier sencer (diapositives)"
+                value={activeDossier?.id ?? '__ALL__'}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val === '__ALL__') {
+                    onSelectDossierId(null);
+                    return;
+                  }
+                  onSelectDossierId(val);
+                  const pickedDossier = dossiers.find((d) => d.id === val);
+                  if (pickedDossier) {
+                    const byId = new Map(challenges.map((c) => [c.id, c]));
+                    const first = pickedDossier.challengeIds
+                      .map((id) => byId.get(id))
+                      .find((c): c is Challenge => Boolean(c));
+                    if (first) onSelectChallenge(first);
+                  }
+                }}
+                className="max-w-[180px] truncate bg-transparent text-xs font-semibold text-teal-950 focus:outline-none"
+              >
+                <option value="__ALL__">Tots els reptes ({challenges.length})</option>
+                {dossiers.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    Dossier: {d.name} ({d.challengeIds.length})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
           <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-0.5">
             <button
               type="button"
               onClick={() => handleStepChallenge(-1)}
-              disabled={challenges.length <= 1}
+              disabled={scopedChallenges.length <= 1}
               aria-label="Repte anterior"
+              title="Diapositiva anterior (PageUp o Shift+←)"
               className="flex h-8 w-8 items-center justify-center rounded-md text-slate-700 transition-colors hover:bg-white disabled:opacity-40"
             >
               <ChevronLeft className="h-4 w-4" />
@@ -392,30 +496,51 @@ export const BoardModeView: React.FC<BoardModeViewProps> = ({
               aria-label="Seleccionar repte per projectar"
               value={currentIndex >= 0 ? challenge.id : ''}
               onChange={(e) => {
-                const picked = challenges.find((c) => c.id === e.target.value);
+                const picked = scopedChallenges.find((c) => c.id === e.target.value);
                 if (picked) onSelectChallenge(picked);
               }}
-              className="max-w-[230px] sm:max-w-[280px] truncate rounded-md bg-transparent px-2 py-1 text-xs font-semibold text-slate-900 focus:outline-none"
+              className="max-w-[220px] sm:max-w-[270px] truncate rounded-md bg-transparent px-2 py-1 text-xs font-semibold text-slate-900 focus:outline-none"
             >
               {currentIndex < 0 && (
                 <option value="">{challenge.title} (no desat)</option>
               )}
-              {challenges.map((c, idx) => (
+              {scopedChallenges.map((c, idx) => (
                 <option key={c.id} value={c.id}>
-                  {idx + 1}/{challenges.length} · {c.title}
+                  {idx + 1}/{scopedChallenges.length} · {c.title}
                 </option>
               ))}
             </select>
             <button
               type="button"
               onClick={() => handleStepChallenge(1)}
-              disabled={challenges.length <= 1}
+              disabled={scopedChallenges.length <= 1}
               aria-label="Següent repte"
+              title="Diapositiva següent (PageDown o Shift+→)"
               className="flex h-8 w-8 items-center justify-center rounded-md text-slate-700 transition-colors hover:bg-white disabled:opacity-40"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
+
+          {speechAvailable && (
+            <button
+              type="button"
+              onClick={handleToggleReadAloud}
+              title={isSpeaking ? 'Aturar lectura en veu alta (R)' : 'Llegir l’enunciat en veu alta en català (R)'}
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                isSpeaking
+                  ? 'border-teal-700 bg-teal-700 text-white'
+                  : 'border-slate-300 bg-white text-slate-700 hover:border-teal-400 hover:bg-teal-50/70 hover:text-teal-900'
+              }`}
+            >
+              {isSpeaking ? (
+                <VolumeX className="h-3.5 w-3.5" />
+              ) : (
+                <Volume2 className="h-3.5 w-3.5 text-teal-700" />
+              )}
+              <span>{isSpeaking ? 'Aturar veu' : 'Llegir'}</span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -747,13 +872,22 @@ export const BoardModeView: React.FC<BoardModeViewProps> = ({
           </span>
         </div>
 
-        <div className="hidden sm:flex w-full flex-wrap items-center gap-x-3 gap-y-1 border-t border-slate-100 pt-2 text-[10.5px] text-slate-400">
-          <span className="font-semibold text-slate-500">Dreceres PDI:</span>
-          <span><kbd className="rounded border border-slate-200 bg-slate-50 px-1 py-0.5 font-mono text-[10px] text-slate-600">←</kbd> <kbd className="rounded border border-slate-200 bg-slate-50 px-1 py-0.5 font-mono text-[10px] text-slate-600">→</kbd> fases</span>
-          <span><kbd className="rounded border border-slate-200 bg-slate-50 px-1 py-0.5 font-mono text-[10px] text-slate-600">P</kbd> pista</span>
-          <span><kbd className="rounded border border-slate-200 bg-slate-50 px-1 py-0.5 font-mono text-[10px] text-slate-600">S</kbd> solució</span>
-          <span><kbd className="rounded border border-slate-200 bg-slate-50 px-1 py-0.5 font-mono text-[10px] text-slate-600">F</kbd> pantalla completa</span>
-          <span><kbd className="rounded border border-slate-200 bg-slate-50 px-1 py-0.5 font-mono text-[10px] text-slate-600">T</kbd> temporitzador</span>
+        <div className="hidden sm:flex w-full flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2 text-[10.5px] text-slate-400">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="font-semibold text-slate-500">Dreceres PDI:</span>
+            <span><kbd className="rounded border border-slate-200 bg-slate-50 px-1 py-0.5 font-mono text-[10px] text-slate-600">←</kbd> <kbd className="rounded border border-slate-200 bg-slate-50 px-1 py-0.5 font-mono text-[10px] text-slate-600">→</kbd> fases</span>
+            <span><kbd className="rounded border border-slate-200 bg-slate-50 px-1 py-0.5 font-mono text-[10px] text-slate-600">Shift+←/→</kbd> diapositives</span>
+            <span><kbd className="rounded border border-slate-200 bg-slate-50 px-1 py-0.5 font-mono text-[10px] text-slate-600">P</kbd> pista</span>
+            <span><kbd className="rounded border border-slate-200 bg-slate-50 px-1 py-0.5 font-mono text-[10px] text-slate-600">S</kbd> solució</span>
+            <span><kbd className="rounded border border-slate-200 bg-slate-50 px-1 py-0.5 font-mono text-[10px] text-slate-600">R</kbd> llegir</span>
+            <span><kbd className="rounded border border-slate-200 bg-slate-50 px-1 py-0.5 font-mono text-[10px] text-slate-600">F</kbd> pantalla completa</span>
+            <span><kbd className="rounded border border-slate-200 bg-slate-50 px-1 py-0.5 font-mono text-[10px] text-slate-600">T</kbd> temporitzador</span>
+          </div>
+          {activeDossier && (
+            <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-[10.5px] font-semibold text-teal-800 ring-1 ring-inset ring-teal-200">
+              Pissarra de Dossier: «{activeDossier.name}» · Diapositiva {Math.max(1, currentIndex + 1)}/{scopedChallenges.length}
+            </span>
+          )}
         </div>
       </section>
       )}

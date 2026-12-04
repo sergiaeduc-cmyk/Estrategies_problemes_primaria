@@ -12,7 +12,10 @@ import {ProblemGeneratorView} from './components/ProblemGeneratorView';
 import {WelcomeModal} from './components/WelcomeModal';
 import {EngineSettingsModal} from './components/EngineSettingsModal';
 import {createDefaultDiagram} from './components/DiagramEditor';
-import {decodeChallengeFromShareParam} from './utils/shareChallenge';
+import {
+  decodeChallengeFromShareParam,
+  decodeDossierFromShareParam,
+} from './utils/shareChallenge';
 import {
   fetchServerAiStatus,
   getGeneratorEngineMode,
@@ -120,7 +123,7 @@ const DEFAULT_WORKSHEET_OPTIONS: WorksheetOptions = {
   showDiagram: true,
   showPolyaSteps: true,
   showDifficultyBadge: true,
-  showManipulatives: true,
+  showManipulatives: false,
   showHighCeiling: true,
   showMetacognition: true,
   includeTeacherConversationGuide: true,
@@ -285,7 +288,13 @@ export default function App() {
     try {
       const saved = localStorage.getItem(STORAGE_WORKSHEET_KEY);
       if (saved) {
-        return {...DEFAULT_WORKSHEET_OPTIONS, ...JSON.parse(saved)};
+        const parsed = JSON.parse(saved);
+        const migratedKey = 'lab_problemes_ws_no_manip_default_v1';
+        if (!localStorage.getItem(migratedKey)) {
+          localStorage.setItem(migratedKey, '1');
+          return {...DEFAULT_WORKSHEET_OPTIONS, ...parsed, showManipulatives: false};
+        }
+        return {...DEFAULT_WORKSHEET_OPTIONS, ...parsed};
       }
     } catch {
       // Fallback to default
@@ -497,9 +506,56 @@ export default function App() {
     }, 3200);
   };
 
+  const [boardDossierId, setBoardDossierId] = useState<string | null>(null);
+
+  const handleOpenDossierInBoard = (dossier: SavedDossier) => {
+    const byId = new Map(challenges.map((c) => [c.id, c]));
+    const firstValid = dossier.challengeIds
+      .map((id) => byId.get(id))
+      .find((c): c is Challenge => Boolean(c));
+    setBoardDossierId(dossier.id);
+    if (firstValid) {
+      setCurrentChallenge(firstValid);
+    }
+    setActiveView('board');
+    showToast(`Mode Pissarra de Dossier: «${dossier.name}».`);
+  };
+
   useEffect(() => {
     try {
       const params = new URLSearchParams(window.location.search);
+      const sharedDossierParam = params.get('dossier');
+      if (sharedDossierParam) {
+        const decodedDossier = decodeDossierFromShareParam(sharedDossierParam);
+        if (decodedDossier && decodedDossier.challenges.length > 0) {
+          const importedIds = decodedDossier.challenges.map((c) => c.id);
+          const createdDossier: SavedDossier = {
+            id: `dossier-shared-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+            name: decodedDossier.name,
+            description: decodedDossier.description,
+            challengeIds: importedIds,
+            updatedAt: new Date().toISOString().slice(0, 10),
+          };
+          setChallenges((prev) => [...decodedDossier.challenges, ...prev]);
+          setDossiers((prev) => [createdDossier, ...prev]);
+          setCurrentChallenge(decodedDossier.challenges[0]);
+          setSelectedForPrintIds(importedIds);
+          setSelectedPreviewDossierId(createdDossier.id);
+          setPreviewScope('batch');
+          setGeneratorTab('worksheet');
+          setActiveView('generator');
+          setShowWelcomeModal(false);
+          showToast(
+            `Dossier compartit «${createdDossier.name}» carregat amb ${decodedDossier.challenges.length} reptes!`,
+          );
+          params.delete('dossier');
+          const nextSearch = params.toString();
+          const cleanUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`;
+          window.history.replaceState({}, '', cleanUrl);
+          return;
+        }
+      }
+
       const sharedParam = params.get('repte');
       if (!sharedParam) return;
       const decoded = decodeChallengeFromShareParam(sharedParam);
@@ -1246,6 +1302,7 @@ export default function App() {
               onUpdateDossier={handleUpdateDossier}
               onDeleteDossier={handleDeleteDossier}
               onLoadDossier={handleLoadDossier}
+              onProjectDossier={handleOpenDossierInBoard}
               onCreateNewChallenge={() => handleCreateBlank()}
               onAddBatchToBank={handleAddBatchToBank}
               onEditChallenge={(ch) => {
@@ -1367,6 +1424,9 @@ export default function App() {
             <BoardModeView
               challenge={currentChallenge ?? challenges[0] ?? OFFICIAL_CHALLENGES[0]}
               challenges={challenges}
+              dossiers={dossiers}
+              activeDossierId={boardDossierId}
+              onSelectDossierId={setBoardDossierId}
               onSelectChallenge={setCurrentChallenge}
               onBackToGenerator={() => setActiveView('generator')}
             />
