@@ -141,6 +141,7 @@ interface SavedGeneratorConfig {
   batchProgressiveDifficulty?: boolean;
   previewScale?: 'fit' | 'full';
   focusMode?: boolean;
+  advancedMode?: boolean;
 }
 
 function loadSavedGeneratorConfig(): SavedGeneratorConfig {
@@ -704,6 +705,12 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
   const [showHeaderStyleDrawer, setShowHeaderStyleDrawer] = useState<boolean>(
     Boolean(savedConfig.showHeaderStyleDrawer),
   );
+  const [advancedMode, setAdvancedMode] = useState<boolean>(
+    Boolean(savedConfig.advancedMode),
+  );
+  const [showDuaPanel, setShowDuaPanel] = useState<boolean>(false);
+  const [showMoreQuickActions, setShowMoreQuickActions] = useState<boolean>(false);
+  const [showWorksheetDetailsDrawer, setShowWorksheetDetailsDrawer] = useState<boolean>(false);
 
   const [showBatchOptions, setShowBatchOptions] = useState(false);
   const [batchCount, setBatchCount] = useState<number>(
@@ -994,6 +1001,7 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
     batchProgressiveDifficulty,
     previewScale,
     focusMode,
+    advancedMode,
   };
 
   useEffect(() => {
@@ -1032,6 +1040,7 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
     batchProgressiveDifficulty,
     previewScale,
     focusMode,
+    advancedMode,
   ]);
 
   useEffect(() => {
@@ -2409,42 +2418,42 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
       {/* Global Taller Header + Clear 2-Step Navigation */}
       <header className="flex flex-col gap-4 border-b border-slate-200/90 pb-5 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0 space-y-1">
-          <h1 className="font-display text-2xl font-bold tracking-tight text-slate-950 sm:text-[1.75rem]">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-[#1F2429] sm:text-[1.75rem]">
             {focusMode
               ? 'Taller · Mode Focus'
               : activeTab === 'challenge'
-                ? 'Taller de Creació de Reptes'
-                : 'Maquetació de Fitxa A4 i PDF'}
+                ? 'Taller de Problemes'
+                : 'Fitxa imprimible A4'}
           </h1>
-          <p className="max-w-2xl text-sm leading-relaxed text-slate-600">
+          <p className="max-w-2xl text-sm leading-relaxed text-stone-600">
             {focusMode
               ? `${selectedTopic.name} · ${activeLevel} · Nivell ${activeDifficulty}/5`
               : activeTab === 'challenge'
-                ? 'Configura el curs, el bloc matemàtic i l’estratègia per crear un repte a mida i desplegar-ne la proposta DUA de 3 nivells.'
-                : 'Personalitza la capçalera, la tipografia de lectura, el mode Cicle Inicial i les targetes bastida abans d’imprimir o exportar el PDF.'}
+                ? 'Tria el curs, el tema i l’estratègia per crear un problema llest per a l’aula.'
+                : 'Tria una plantilla ràpida, ajusta la lletra i descarrega la fitxa en PDF o Word.'}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           {!focusMode && (
             <div
               role="tablist"
               aria-label="Passos del Taller del Docent"
-              className="inline-grid grid-cols-2 gap-1.5 rounded-xl border border-slate-200 bg-slate-100/80 p-1"
+              className="inline-grid grid-cols-2 gap-1 rounded-2xl border border-[#E7E0D3] bg-[#F3EDE2] p-1"
             >
               <button
                 type="button"
                 role="tab"
                 aria-selected={activeTab === 'challenge'}
                 onClick={() => onChangeActiveTab('challenge')}
-                className={`inline-flex items-center gap-2 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition-all ${
                   activeTab === 'challenge'
-                    ? 'bg-teal-700 text-white shadow-xs'
-                    : 'text-slate-700 hover:bg-white hover:text-slate-950'
+                    ? 'bg-white text-teal-900 shadow-xs'
+                    : 'text-stone-600 hover:bg-white/60 hover:text-[#1F2429]'
                 }`}
               >
-                <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
-                <span>1. Crear i DUA</span>
+                <SlidersHorizontal className="h-3.5 w-3.5 shrink-0 text-teal-700" />
+                <span>1. Crear repte</span>
               </button>
 
               <button
@@ -2452,43 +2461,78 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
                 role="tab"
                 aria-selected={activeTab === 'worksheet'}
                 onClick={() => onChangeActiveTab('worksheet')}
-                className={`inline-flex items-center gap-2 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition-all ${
                   activeTab === 'worksheet'
-                    ? 'bg-indigo-700 text-white shadow-xs'
-                    : 'text-slate-700 hover:bg-white hover:text-slate-950'
+                    ? 'bg-white text-orange-900 shadow-xs'
+                    : 'text-stone-600 hover:bg-white/60 hover:text-[#1F2429]'
                 }`}
               >
-                <LayoutTemplate className="h-3.5 w-3.5 shrink-0" />
-                <span>2. Fitxa A4 i PDF</span>
+                <LayoutTemplate className="h-3.5 w-3.5 shrink-0 text-orange-600" />
+                <span>2. Fitxa A4</span>
               </button>
             </div>
           )}
 
-          <button
-            type="button"
-            onClick={() => setFocusMode((v) => !v)}
-            aria-pressed={focusMode}
-            title={
-              focusMode
-                ? 'Mostrar totes les opcions de configuració, DUA i fitxa A4'
-                : 'Amagar configuració avançada per centrar-se només en l’enunciat i la solució'
-            }
-            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
-              focusMode
-                ? 'border-teal-700 bg-teal-50 text-teal-900 hover:bg-teal-100'
-                : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:text-slate-950'
-            }`}
-          >
-            <Focus className="h-3.5 w-3.5 shrink-0" />
-            <span>{focusMode ? 'Sortir de Focus' : 'Mode Focus'}</span>
-          </button>
+          {!focusMode && (
+            <div
+              role="group"
+              aria-label="Nivell de detall de la interfície"
+              className="inline-flex items-center rounded-2xl border border-[#E7E0D3] bg-[#F3EDE2] p-1 text-xs font-semibold"
+            >
+              <button
+                type="button"
+                aria-pressed={!advancedMode}
+                onClick={() => setAdvancedMode(false)}
+                className={`whitespace-nowrap rounded-xl px-3 py-1.5 transition-all ${
+                  !advancedMode
+                    ? 'bg-white text-teal-900 shadow-2xs'
+                    : 'text-stone-600 hover:text-stone-900'
+                }`}
+              >
+                Essencial
+              </button>
+              <button
+                type="button"
+                aria-pressed={advancedMode}
+                onClick={() => setAdvancedMode(true)}
+                className={`whitespace-nowrap rounded-xl px-3 py-1.5 transition-all ${
+                  advancedMode
+                    ? 'bg-white text-orange-900 shadow-2xs'
+                    : 'text-stone-600 hover:text-stone-900'
+                }`}
+              >
+                Avançat
+              </button>
+            </div>
+          )}
 
-          {!focusMode && challenge && (
+          {(advancedMode || focusMode) && (
+            <button
+              type="button"
+              onClick={() => setFocusMode((v) => !v)}
+              aria-pressed={focusMode}
+              title={
+                focusMode
+                  ? 'Mostrar totes les opcions de configuració, DUA i fitxa A4'
+                  : 'Amagar configuració avançada per centrar-se només en l’enunciat i la solució'
+              }
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                focusMode
+                  ? 'border-teal-600 bg-teal-50 text-teal-900 hover:bg-teal-100'
+                  : 'border-[#E2D9C8] bg-[#FFFDF9] text-stone-700 hover:border-stone-300'
+              }`}
+            >
+              <Focus className="h-3.5 w-3.5 shrink-0" />
+              <span>{focusMode ? 'Sortir de Focus' : 'Focus'}</span>
+            </button>
+          )}
+
+          {!focusMode && challenge && advancedMode && (
             <button
               type="button"
               onClick={onClearChallenge}
               title="Treure la fitxa activa i deixar el taller net"
-              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-950"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#E2D9C8] bg-[#FFFDF9] px-3 py-2 text-xs font-medium text-stone-600 transition-colors hover:bg-white hover:text-stone-950"
             >
               <Trash2 className="h-3.5 w-3.5" />
               <span>Netejar</span>
@@ -2501,116 +2545,127 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
       {!focusMode && activeTab === 'challenge' && (
         <section
           aria-label="Panell de creació de problemes"
-          className="rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-xs space-y-5"
+          className="rounded-3xl border border-[#E7E0D3] bg-[#FFFDF9] p-5 sm:p-6 shadow-[0_4px_18px_-6px_rgba(42,33,24,0.08)] space-y-4"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
-            <div>
-              <h2 className="font-display text-lg font-bold tracking-tight text-slate-950">
-                Configura i crea el problema
-              </h2>
-              <p className="mt-0.5 text-xs text-slate-600">
-                Tria el curs, el bloc matemàtic, l’estratègia i la dificultat per generar un repte llest per a l’aula.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2.5 text-xs">
-              <span className="font-medium text-slate-600 tabular-nums">
-                {activeCycleInfo.shortName} · <strong className="font-semibold text-slate-900">{activeLevel}</strong> · {selectedTopic.shortName} · Nivell {activeDifficulty}/5
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  onCreateBlank(
-                    activeStrategyId,
-                    activeTopicId,
-                    activeLevel,
-                    preferredDiagramType,
-                    activeDifficulty,
-                  );
-                  setShowManualEditor(true);
-                }}
-                disabled={isAnyGenerating}
-                title="Començar un repte manual en blanc"
-                className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:border-slate-300 hover:bg-white hover:text-slate-900 disabled:opacity-60"
-              >
-                <RotateCcw className="h-3.5 w-3.5 text-slate-400" />
-                <span>En blanc</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start">
-            {/* Col 1: Cicle i Curs (4 cols) */}
-            <div className="lg:col-span-4 space-y-2.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-slate-800">
-                  Cicle i curs de Primària
+          {advancedMode && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE8DC] pb-3">
+              <div>
+                <h2 className="font-display text-base font-bold tracking-tight text-[#1F2429]">
+                  Configura i crea el problema
+                </h2>
+                <p className="mt-0.5 text-xs text-stone-600">
+                  Tria el curs, el bloc matemàtic, l’estratègia i la dificultat per generar un repte llest per a l’aula.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="font-medium text-stone-600 tabular-nums">
+                  {activeCycleInfo.shortName} · <strong className="font-semibold text-[#1F2429]">{activeLevel}</strong> · {selectedTopic.shortName} · Nivell {activeDifficulty}/5
                 </span>
-                <span className="text-xs font-medium text-teal-800">
-                  {activeCycleInfo.shortName} · {activeGradeInfo.ageRange}
-                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onCreateBlank(
+                      activeStrategyId,
+                      activeTopicId,
+                      activeLevel,
+                      preferredDiagramType,
+                      activeDifficulty,
+                    );
+                    setShowManualEditor(true);
+                  }}
+                  disabled={isAnyGenerating}
+                  title="Començar un repte manual en blanc"
+                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-xl border border-[#E2D9C8] bg-[#FAF7F0] px-2.5 py-1.5 text-xs font-medium text-stone-700 transition-colors hover:bg-white disabled:opacity-60"
+                >
+                  <RotateCcw className="h-3.5 w-3.5 text-stone-400" />
+                  <span>En blanc</span>
+                </button>
               </div>
-
-              {/* 3 Cycles */}
-              <div className="grid grid-cols-3 gap-1 rounded-lg bg-slate-200/70 p-0.5">
-                {PRIMARY_CYCLES.map((cycle) => {
-                  const isCycleActive = activeCycle === cycle.id;
-                  return (
-                    <button
-                      key={cycle.id}
-                      type="button"
-                      onClick={() => {
-                        if (!isCycleActive) {
-                          updateLevel(cycle.grades[0]);
-                        }
-                      }}
-                      className={`whitespace-nowrap rounded-md px-2 py-1.5 text-[11px] font-semibold transition-colors ${
-                        isCycleActive
-                          ? 'bg-white text-teal-900 shadow-xs'
-                          : 'text-slate-600 hover:text-slate-900'
-                      }`}
-                    >
-                      {cycle.id} · {cycle.grades.map((g) => g.split(' ')[0]).join('–')}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Exact Grade 1r–6è */}
-              <div className="grid grid-cols-6 gap-1.5">
-                {PRIMARY_GRADES.map((g) => {
-                  const isSelected = activeLevel === g.level;
-                  return (
-                    <button
-                      key={g.level}
-                      type="button"
-                      onClick={() => updateLevel(g.level)}
-                      className={`rounded-lg border py-1.5 text-center font-mono text-xs font-semibold transition-colors ${
-                        isSelected
-                          ? 'border-teal-700 bg-teal-700 text-white shadow-2xs'
-                          : 'border-slate-200 bg-white text-slate-700 hover:border-teal-400 hover:text-slate-950'
-                      }`}
-                    >
-                      {g.shortLabel}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <p className="text-[11px] leading-snug text-slate-600">
-                <span className="font-semibold text-slate-800">Rang de {activeLevel}:</span>{' '}
-                {activeGradeInfo.numberRange}
-              </p>
             </div>
+          )}
 
-            {/* Col 2: Tema, Estratègia i Dificultat (5 cols) */}
-            <div className="lg:col-span-5 space-y-3.5">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 items-center">
+            {/* Col 1: Cicle i Curs with Primary Cycle Color Coding (4 cols) */}
+            {(() => {
+              const cycleTheme =
+                activeCycle === 'CI'
+                  ? {
+                      box: 'border-amber-200/90 bg-amber-50/70',
+                      badge: 'bg-amber-200/80 text-amber-950',
+                      gradeActive: 'border-amber-600 bg-amber-500 text-white shadow-xs',
+                      gradeHover: 'hover:border-amber-400 hover:bg-amber-50/70',
+                    }
+                  : activeCycle === 'CM'
+                    ? {
+                        box: 'border-teal-200/90 bg-teal-50/65',
+                        badge: 'bg-teal-200/80 text-teal-950',
+                        gradeActive: 'border-teal-700 bg-teal-600 text-white shadow-xs',
+                        gradeHover: 'hover:border-teal-400 hover:bg-teal-50/70',
+                      }
+                    : {
+                        box: 'border-sky-200/90 bg-sky-50/75',
+                        badge: 'bg-sky-200/80 text-sky-950',
+                        gradeActive: 'border-sky-700 bg-sky-600 text-white shadow-xs',
+                        gradeHover: 'hover:border-sky-400 hover:bg-sky-50/70',
+                      };
+              return (
+                <div className={`lg:col-span-4 space-y-2.5 rounded-2xl border p-3.5 transition-colors ${cycleTheme.box}`}>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-[#1F2429]">
+                      1. Curs de Primària
+                    </span>
+                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${cycleTheme.badge}`}>
+                      {activeCycleInfo.shortName} · {activeGradeInfo.ageRange}
+                    </span>
+                  </div>
+
+                  {/* Exact Grade 1r–6è color-coded by cycle */}
+                  <div className="grid grid-cols-6 gap-1.5">
+                    {PRIMARY_GRADES.map((g) => {
+                      const isSelected = activeLevel === g.level;
+                      const gCycle = getCycleForLevel(g.level);
+                      const gActiveClass =
+                        gCycle === 'CI'
+                          ? 'border-amber-600 bg-amber-500 text-white shadow-xs'
+                          : gCycle === 'CM'
+                            ? 'border-teal-700 bg-teal-600 text-white shadow-xs'
+                            : 'border-sky-700 bg-sky-600 text-white shadow-xs';
+                      return (
+                        <button
+                          key={g.level}
+                          type="button"
+                          onClick={() => updateLevel(g.level)}
+                          className={`rounded-xl border py-2 text-center font-display text-xs font-bold transition-all ${
+                            isSelected
+                              ? gActiveClass
+                              : `border-white/90 bg-white/90 text-stone-700 ${cycleTheme.gradeHover}`
+                          }`}
+                        >
+                          {g.shortLabel}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {advancedMode && (
+                    <p className="text-[11px] leading-snug text-stone-600">
+                      <span className="font-semibold text-stone-800">Rang de {activeLevel}:</span>{' '}
+                      {activeGradeInfo.numberRange}
+                    </p>
+                  )}
+                </div>
+              );
+            })()}
+
+            {/* Col 2: Tema, Estratègia (+ Dificultat in Avançat) (5 cols) */}
+            <div className="lg:col-span-5 space-y-3">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <label className="block text-xs font-semibold text-slate-800">
-                  Tema matemàtic
+                <label className="block text-xs font-bold text-[#1F2429]">
+                  2. Tema matemàtic
                   <select
                     value={activeTopicId}
                     onChange={(e) => updateTopic(e.target.value as MathTopicId)}
-                    className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:border-teal-600 focus:outline-none"
+                    className="mt-1.5 w-full rounded-xl border border-[#DDD4C5] bg-white px-3 py-2.5 text-xs font-semibold text-[#1F2429] shadow-2xs focus:border-teal-600 focus:outline-none"
                   >
                     <optgroup label={`Recomanats per a ${activeCycleInfo.shortName}`}>
                       {cycleTopics.map((t) => (
@@ -2631,40 +2686,42 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
                   </select>
                 </label>
 
-                <div className="block text-xs font-semibold text-slate-800">
+                <div className="block text-xs font-bold text-[#1F2429]">
                   <div className="flex items-center justify-between gap-1.5">
                     <label htmlFor="taller-strategy-select" className="cursor-pointer">
-                      Estratègia
+                      3. Estratègia
                     </label>
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`text-[11px] font-semibold ${
-                          activeStrategyPriority === 'prioritaria'
-                            ? 'text-teal-700'
-                            : 'text-slate-500'
-                        }`}
-                      >
-                        {activeStrategyPriority === 'prioritaria'
-                          ? '★ Prioritària'
-                          : activeStrategyPriority === 'recomanada'
-                            ? 'Consolidada'
-                            : 'Exploratòria'}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setShowPriorityEditor((v) => !v)}
-                        className="text-[11px] font-medium text-teal-700 hover:underline whitespace-nowrap"
-                        title={`Ajustar quines estratègies es prioritzen a ${activeLevel}`}
-                      >
-                        {showPriorityEditor ? 'Tancar' : 'Ajustar'}
-                      </button>
-                    </div>
+                    {advancedMode && (
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`text-[11px] font-semibold ${
+                            activeStrategyPriority === 'prioritaria'
+                              ? 'text-teal-700'
+                              : 'text-stone-500'
+                          }`}
+                        >
+                          {activeStrategyPriority === 'prioritaria'
+                            ? '★ Prioritària'
+                            : activeStrategyPriority === 'recomanada'
+                              ? 'Consolidada'
+                              : 'Exploratòria'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setShowPriorityEditor((v) => !v)}
+                          className="text-[11px] font-medium text-teal-700 hover:underline whitespace-nowrap"
+                          title={`Ajustar quines estratègies es prioritzen a ${activeLevel}`}
+                        >
+                          {showPriorityEditor ? 'Tancar' : 'Ajustar'}
+                        </button>
+                      </div>
+                    )}
                   </div>
                   <select
                     id="taller-strategy-select"
                     value={activeStrategyId}
                     onChange={(e) => updateStrategy(Number(e.target.value) as StrategyId)}
-                    className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:border-teal-600 focus:outline-none"
+                    className="mt-1.5 w-full rounded-xl border border-[#DDD4C5] bg-white px-3 py-2.5 text-xs font-semibold text-[#1F2429] shadow-2xs focus:border-teal-600 focus:outline-none"
                   >
                     <optgroup
                       label={`★ Prioritàries per a ${activeLevel} (${priorityStrategies.length})${hasCustomPrioritiesForActiveLevel ? ' · personalitzat' : ''}`}
@@ -2688,76 +2745,73 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
                 </div>
               </div>
 
-              {/* Dificultat 1-5 */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-slate-800">Dificultat dins de {activeLevel}</span>
-                  <span className="font-semibold text-teal-800">
-                    {activeDifficulty}/5 · {selectedDifficultyMeta.label}
-                  </span>
-                </div>
-                <div
-                  className="grid grid-cols-5 gap-1.5 rounded-xl bg-slate-100 p-1"
-                  role="group"
-                  aria-label="Selector de dificultat d'1 a 5"
-                >
-                  {DIFFICULTY_LEVELS.map((lvl) => {
-                    const isCurrent = activeDifficulty === lvl.value;
-                    const isEasier =
-                      challenge && challenge.statement?.trim() && lvl.value < activeDifficulty;
-                    const isHarder =
-                      challenge && challenge.statement?.trim() && lvl.value > activeDifficulty;
-                    const titleText = isEasier
-                      ? `Clicar per simplificar al nivell ${lvl.value}/5 amb IA`
-                      : isHarder
-                        ? `Clicar per complexificar al nivell ${lvl.value}/5 amb IA`
-                        : `${lvl.value}/5 — ${lvl.label}: ${lvl.dataSummary}`;
+              {/* Dificultat 1-5: shown directly in Avançat or when Customize Drawer is open */}
+              {(advancedMode || showCustomizeDrawer) && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-stone-800">Dificultat dins de {activeLevel}</span>
+                    <span className="font-semibold text-teal-800">
+                      {activeDifficulty}/5 · {selectedDifficultyMeta.label}
+                    </span>
+                  </div>
+                  <div
+                    className="grid grid-cols-5 gap-1.5 rounded-xl bg-[#F3EDE2] p-1"
+                    role="group"
+                    aria-label="Selector de dificultat d'1 a 5"
+                  >
+                    {DIFFICULTY_LEVELS.map((lvl) => {
+                      const isCurrent = activeDifficulty === lvl.value;
+                      const isEasier =
+                        challenge && challenge.statement?.trim() && lvl.value < activeDifficulty;
+                      const isHarder =
+                        challenge && challenge.statement?.trim() && lvl.value > activeDifficulty;
+                      const titleText = isEasier
+                        ? `Clicar per simplificar al nivell ${lvl.value}/5 amb IA`
+                        : isHarder
+                          ? `Clicar per complexificar al nivell ${lvl.value}/5 amb IA`
+                          : `${lvl.value}/5 — ${lvl.label}: ${lvl.dataSummary}`;
 
-                    return (
-                      <button
-                        key={lvl.value}
-                        type="button"
-                        aria-pressed={isCurrent}
-                        disabled={isAnyGenerating}
-                        title={titleText}
-                        onClick={() => handleAdjustDifficulty(lvl.value)}
-                        className={`relative rounded-lg py-1.5 font-mono text-xs font-semibold tabular-nums transition-colors disabled:opacity-60 ${
-                          isCurrent
-                            ? 'bg-teal-700 text-white shadow-xs'
-                            : isEasier || isHarder
-                              ? 'bg-teal-50/70 text-teal-900 hover:bg-teal-100'
-                              : 'text-slate-700 hover:bg-white'
-                        }`}
-                      >
-                        {isAdjustingDifficulty && activeDifficulty !== lvl.value && isCurrent ? (
-                          <Loader2 className="mx-auto h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          lvl.value
-                        )}
-                      </button>
-                    );
-                  })}
+                      return (
+                        <button
+                          key={lvl.value}
+                          type="button"
+                          aria-pressed={isCurrent}
+                          disabled={isAnyGenerating}
+                          title={titleText}
+                          onClick={() => handleAdjustDifficulty(lvl.value)}
+                          className={`relative rounded-lg py-1.5 font-mono text-xs font-semibold tabular-nums transition-colors disabled:opacity-60 ${
+                            isCurrent
+                              ? 'bg-teal-700 text-white shadow-xs'
+                              : isEasier || isHarder
+                                ? 'bg-white/80 text-teal-900 hover:bg-white'
+                                : 'text-stone-700 hover:bg-white'
+                          }`}
+                        >
+                          {isAdjustingDifficulty && activeDifficulty !== lvl.value && isCurrent ? (
+                            <Loader2 className="mx-auto h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            lvl.value
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-                {challenge && challenge.statement?.trim() && (
-                  <p className="text-[11px] text-slate-500">
-                    Clica un altre nivell (1–5) per adaptar automàticament l’enunciat actual.
-                  </p>
-                )}
-              </div>
+              )}
             </div>
 
-            {/* Col 3: Dominant Create CTA + Secondary Tools (3 cols) */}
-            <div className="lg:col-span-3 flex flex-col gap-2.5 lg:border-l lg:border-slate-100 lg:pl-5">
+            {/* Col 3: Warm Coral-Orange Primary CTA + Compact Progressive Disclosure (3 cols) */}
+            <div className="lg:col-span-3 flex flex-col gap-2 lg:border-l lg:border-[#EFE8DC] lg:pl-5">
               <button
                 type="button"
                 onClick={handleGenerateSingleProblem}
                 disabled={isAnyGenerating}
-                className="flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-teal-700 px-4 py-3 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-teal-800 disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-orange-600 px-4 py-3.5 text-sm font-bold text-white shadow-sm transition-all hover:bg-orange-700 active:scale-[0.99] disabled:opacity-60"
               >
                 {isGenerating ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
-                  <FilePlus2 className="h-4 w-4" />
+                  <Sparkles className="h-4 w-4" />
                 )}
                 <span>
                   {isGenerating
@@ -2770,7 +2824,7 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
 
               {historyState.items.length > 1 && (
                 <div
-                  className="flex items-center justify-between gap-1 rounded-lg border border-slate-200 bg-slate-50/90 px-1.5 py-1"
+                  className="flex items-center justify-between gap-1 rounded-xl border border-[#E7E0D3] bg-[#FAF7F0] px-1.5 py-1"
                   aria-label="Historial de problemes generats"
                 >
                   <button
@@ -2778,12 +2832,12 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
                     onClick={() => handleNavigateHistory(-1)}
                     disabled={!canGoBackHistory || isAnyGenerating}
                     title="Tornar al problema anterior generat"
-                    className="inline-flex items-center gap-0.5 rounded-md px-2 py-1 text-[11px] font-semibold text-slate-700 transition-colors hover:bg-white hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="inline-flex items-center gap-0.5 rounded-lg px-2 py-1 text-[11px] font-semibold text-stone-700 transition-colors hover:bg-white hover:text-stone-950 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <ChevronLeft className="h-3.5 w-3.5" />
                     <span>Anterior</span>
                   </button>
-                  <span className="text-[11px] font-semibold tabular-nums text-slate-500">
+                  <span className="text-[11px] font-semibold tabular-nums text-stone-500">
                     {historyState.index + 1}/{historyState.items.length}
                   </span>
                   <button
@@ -2791,27 +2845,13 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
                     onClick={() => handleNavigateHistory(1)}
                     disabled={!canGoForwardHistory || isAnyGenerating}
                     title="Avançar al següent problema generat"
-                    className="inline-flex items-center gap-0.5 rounded-md px-2 py-1 text-[11px] font-semibold text-slate-700 transition-colors hover:bg-white hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="inline-flex items-center gap-0.5 rounded-lg px-2 py-1 text-[11px] font-semibold text-stone-700 transition-colors hover:bg-white hover:text-stone-950 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <span>Següent</span>
                     <ChevronRight className="h-3.5 w-3.5" />
                   </button>
                 </div>
               )}
-
-              <button
-                type="button"
-                onClick={() => setShowBatchOptions((v) => !v)}
-                disabled={isAnyGenerating}
-                className={`flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-xs font-semibold transition-colors disabled:opacity-60 ${
-                  showBatchOptions
-                    ? 'border-teal-700 bg-teal-50 text-teal-900'
-                    : 'border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-50'
-                }`}
-              >
-                <Layers className="h-3.5 w-3.5" />
-                <span>Bateria progressiva / Lot</span>
-              </button>
 
               {(() => {
                 const hasCustomOverrides =
@@ -2822,27 +2862,46 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
                   preferredDiagramType !== '__AUTO__' ||
                   customConditions.trim() !== '';
                 return (
-                  <button
-                    type="button"
-                    onClick={() => setShowCustomizeDrawer((v) => !v)}
-                    className={`flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${
-                      showCustomizeDrawer || hasCustomOverrides
-                        ? 'border-teal-300 bg-teal-50/60 text-teal-950'
-                        : 'border-slate-200 bg-slate-50/70 text-slate-700 hover:border-slate-300 hover:bg-white'
-                    }`}
-                  >
-                    <span className="inline-flex items-center gap-1.5 truncate">
-                      <SlidersHorizontal className="h-3.5 w-3.5 shrink-0 text-teal-700" />
-                      <span className="truncate">
-                        {hasCustomOverrides ? 'Personalitzat (actiu)' : 'Temàtica, to i esquema'}
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setShowCustomizeDrawer((v) => !v)}
+                      className={`flex flex-1 items-center justify-between gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                        showCustomizeDrawer || hasCustomOverrides
+                          ? 'border-teal-400 bg-teal-50/70 text-teal-950'
+                          : 'border-[#E2D9C8] bg-[#FAF7F0] text-stone-700 hover:border-stone-300 hover:bg-white'
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-1.5 truncate">
+                        <SlidersHorizontal className="h-3.5 w-3.5 shrink-0 text-teal-700" />
+                        <span className="truncate">
+                          {hasCustomOverrides ? 'Personalitzat (actiu)' : 'Més opcions'}
+                        </span>
                       </span>
-                    </span>
-                    {showCustomizeDrawer ? (
-                      <ChevronUp className="h-3.5 w-3.5 shrink-0 text-slate-500" />
-                    ) : (
-                      <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+                      {showCustomizeDrawer ? (
+                        <ChevronUp className="h-3.5 w-3.5 shrink-0 text-stone-500" />
+                      ) : (
+                        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-stone-500" />
+                      )}
+                    </button>
+
+                    {(advancedMode || showBatchOptions) && (
+                      <button
+                        type="button"
+                        onClick={() => setShowBatchOptions((v) => !v)}
+                        disabled={isAnyGenerating}
+                        title="Generar una bateria o lot de diversos problemes"
+                        className={`inline-flex items-center gap-1 whitespace-nowrap rounded-xl border px-2.5 py-2 text-xs font-semibold transition-colors disabled:opacity-60 ${
+                          showBatchOptions
+                            ? 'border-teal-700 bg-teal-50 text-teal-900'
+                            : 'border-[#E2D9C8] bg-white text-stone-700 hover:bg-[#FAF7F0]'
+                        }`}
+                      >
+                        <Layers className="h-3.5 w-3.5 text-teal-700" />
+                        <span>Lots</span>
+                      </button>
                     )}
-                  </button>
+                  </div>
                 );
               })()}
             </div>
@@ -3378,40 +3437,42 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
       <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_270px] lg:grid-cols-[minmax(0,1fr)_295px] xl:grid-cols-[minmax(0,1fr)_315px] items-start">
         {/* Primary Live A4 Preview Stage (Fitxa de problemes) */}
         <section className="min-w-0 space-y-3">
-          <div className="space-y-2 rounded-2xl border border-slate-200/90 bg-white px-4 py-2.5 text-xs text-slate-600">
+          <div className="space-y-2 rounded-2xl border border-[#E7E0D3] bg-[#FFFDF9] px-3.5 py-2.5 sm:px-4 text-xs text-stone-600 shadow-[0_2px_10px_-4px_rgba(42,33,24,0.06)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5">
-                <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onSelectPreviewDossierId(null);
-                      onChangePreviewScope('current');
-                    }}
-                    className={`whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                      effectivePreviewScope === 'current'
-                        ? 'bg-white text-slate-900 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    Fitxa actual
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onSelectPreviewDossierId(null);
-                      onChangePreviewScope('batch');
-                    }}
-                    disabled={batchChallenges.length === 0}
-                    className={`whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-45 ${
-                      effectivePreviewScope === 'batch'
-                        ? 'bg-white text-slate-900 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    Selecció ({batchChallenges.length})
-                  </button>
-                </div>
+                {(advancedMode || batchChallenges.length > 0) && (
+                  <div className="flex items-center gap-1 rounded-xl bg-[#F3EDE2] p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSelectPreviewDossierId(null);
+                        onChangePreviewScope('current');
+                      }}
+                      className={`whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
+                        effectivePreviewScope === 'current'
+                          ? 'bg-white text-[#1F2429] shadow-2xs'
+                          : 'text-stone-600 hover:text-[#1F2429]'
+                      }`}
+                    >
+                      Fitxa actual
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSelectPreviewDossierId(null);
+                        onChangePreviewScope('batch');
+                      }}
+                      disabled={batchChallenges.length === 0}
+                      className={`whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors disabled:opacity-45 ${
+                        effectivePreviewScope === 'batch'
+                          ? 'bg-white text-[#1F2429] shadow-2xs'
+                          : 'text-stone-600 hover:text-[#1F2429]'
+                      }`}
+                    >
+                      Selecció ({batchChallenges.length})
+                    </button>
+                  </div>
+                )}
 
                 {dossiers.length > 0 && (
                   <select
@@ -3421,10 +3482,10 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
                       const nextId = e.target.value || null;
                       onSelectPreviewDossierId(nextId);
                     }}
-                    className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors focus:border-teal-600 focus:outline-none ${
+                    className={`rounded-xl border px-2.5 py-1 text-xs font-medium transition-colors focus:border-teal-600 focus:outline-none ${
                       effectivePreviewScope === 'dossier'
                         ? 'border-teal-700 bg-teal-50 text-teal-950 font-semibold'
-                        : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                        : 'border-[#E2D9C8] bg-white text-stone-700 hover:border-stone-300'
                     }`}
                   >
                     <option value="">Veure dossier...</option>
@@ -3440,9 +3501,64 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
                     })}
                   </select>
                 )}
+
+                <div className="flex items-center gap-1 rounded-xl bg-[#F3EDE2] p-0.5">
+                  {(
+                    [
+                      {id: 'guided', label: '1 per full'},
+                      {id: 'compact-pair', label: '2 per full'},
+                      ...(advancedMode || worksheetOptions.format === 'station-poster'
+                        ? [{id: 'station-poster' as WorksheetFormat, label: 'Cartell'}]
+                        : []),
+                    ] as {id: WorksheetFormat; label: string}[]
+                  ).map((fmt) => (
+                    <button
+                      key={fmt.id}
+                      type="button"
+                      onClick={() =>
+                        onChangeWorksheetOptions({...worksheetOptions, format: fmt.id})
+                      }
+                      className={`whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
+                        worksheetOptions.format === fmt.id
+                          ? 'bg-white text-teal-900 shadow-2xs'
+                          : 'text-stone-600 hover:text-[#1F2429]'
+                      }`}
+                    >
+                      {fmt.label}
+                    </button>
+                  ))}
+                </div>
+
+                <label className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#E2D9C8] bg-[#FAF7F0] px-2.5 py-1 text-xs font-medium text-stone-700 transition-colors hover:bg-white">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(
+                      worksheetOptions.includeTeacherSolution || worksheetOptions.teacherSolutionOnly,
+                    )}
+                    onChange={(e) =>
+                      onChangeWorksheetOptions({
+                        ...worksheetOptions,
+                        includeTeacherSolution: e.target.checked,
+                        teacherSolutionOnly: e.target.checked
+                          ? worksheetOptions.teacherSolutionOnly
+                          : false,
+                      })
+                    }
+                    className="h-3.5 w-3.5 accent-teal-700"
+                  />
+                  <span className="whitespace-nowrap">Solucionari</span>
+                </label>
               </div>
 
               <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setPreviewScale((s) => (s === 'fit' ? 'full' : 'fit'))}
+                  className="hidden sm:inline-block whitespace-nowrap px-1.5 text-[11px] font-medium text-stone-500 hover:text-[#1F2429]"
+                >
+                  {previewScale === 'fit' ? 'Zoom 100%' : 'Ajustar A4'}
+                </button>
+
                 <button
                   type="button"
                   disabled={
@@ -3460,7 +3576,7 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
                     }
                   }}
                   title="Imprimir directament"
-                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-xl border border-[#DDD4C5] bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-700 transition-colors hover:bg-[#FAF7F0] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Printer className="h-3.5 w-3.5" />
                   <span>Imprimir</span>
@@ -3483,7 +3599,7 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
                       onDownloadPdfCurrent();
                     }
                   }}
-                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {isExportingPdf ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -3503,128 +3619,82 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">
-              <div className="flex flex-wrap items-center gap-1.5">
-                {(
-                  [
-                    {id: 'guided', label: '1 guiat'},
-                    {id: 'compact-pair', label: '2 per full'},
-                    {id: 'station-poster', label: 'Cartell'},
-                  ] as {id: WorksheetFormat; label: string}[]
-                ).map((fmt) => (
-                  <button
-                    key={fmt.id}
-                    type="button"
-                    onClick={() =>
-                      onChangeWorksheetOptions({...worksheetOptions, format: fmt.id})
-                    }
-                    className={`whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                      worksheetOptions.format === fmt.id
-                        ? 'bg-slate-900 text-white'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+            {(advancedMode ||
+              Boolean(worksheetOptions.teacherSolutionOnly) ||
+              Boolean(worksheetOptions.easyReadingHighlight)) && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#EFE8DC] pt-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <label
+                    title="Mostra i imprimeix únicament el solucionari i la guia del professorat, sense les fitxes de l’alumnat"
+                    className={`flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs transition-colors ${
+                      worksheetOptions.teacherSolutionOnly
+                        ? 'border-orange-400 bg-orange-50 font-semibold text-orange-950'
+                        : 'border-[#E2D9C8] bg-[#FAF7F0] text-stone-700 hover:bg-white'
                     }`}
                   >
-                    {fmt.label}
-                  </button>
-                ))}
+                    <input
+                      type="checkbox"
+                      checked={Boolean(worksheetOptions.teacherSolutionOnly)}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        onChangeWorksheetOptions({
+                          ...worksheetOptions,
+                          teacherSolutionOnly: checked,
+                          includeTeacherSolution: checked
+                            ? true
+                            : worksheetOptions.includeTeacherSolution,
+                        });
+                      }}
+                      className="h-3.5 w-3.5 accent-orange-600"
+                    />
+                    <span className="whitespace-nowrap">Només docent</span>
+                  </label>
 
-                <label className="ml-1 flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 px-2.5 py-1 text-xs text-slate-700 hover:bg-slate-50">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(
-                      worksheetOptions.includeTeacherSolution || worksheetOptions.teacherSolutionOnly,
-                    )}
-                    onChange={(e) =>
-                      onChangeWorksheetOptions({
-                        ...worksheetOptions,
-                        includeTeacherSolution: e.target.checked,
-                        teacherSolutionOnly: e.target.checked
-                          ? worksheetOptions.teacherSolutionOnly
-                          : false,
-                      })
-                    }
-                    className="h-3.5 w-3.5 accent-teal-700"
-                  />
-                  <span className="whitespace-nowrap">Solucionari</span>
-                </label>
+                  <label className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#E2D9C8] bg-[#FAF7F0] px-2.5 py-1 text-xs text-stone-700 hover:bg-white">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(worksheetOptions.easyReadingHighlight)}
+                      onChange={(e) =>
+                        onChangeWorksheetOptions({
+                          ...worksheetOptions,
+                          easyReadingHighlight: e.target.checked,
+                        })
+                      }
+                      className="h-3.5 w-3.5 accent-amber-600"
+                    />
+                    <span className="whitespace-nowrap">Lectura fàcil</span>
+                  </label>
+                </div>
 
-                <label
-                  title="Mostra i imprimeix únicament el solucionari i la guia del professorat, sense les fitxes de l’alumnat"
-                  className={`flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs transition-colors ${
-                    worksheetOptions.teacherSolutionOnly
-                      ? 'border-orange-400 bg-orange-50 font-semibold text-orange-950'
-                      : 'border-slate-200 text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  <input
-                    type="checkbox"
-                    checked={Boolean(worksheetOptions.teacherSolutionOnly)}
-                    onChange={(e) => {
-                      const checked = e.target.checked;
-                      onChangeWorksheetOptions({
-                        ...worksheetOptions,
-                        teacherSolutionOnly: checked,
-                        includeTeacherSolution: checked
-                          ? true
-                          : worksheetOptions.includeTeacherSolution,
-                      });
-                    }}
-                    className="h-3.5 w-3.5 accent-orange-600"
-                  />
-                  <span className="whitespace-nowrap">Només docent</span>
-                </label>
-
-                <label className="flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 px-2.5 py-1 text-xs text-slate-700 hover:bg-slate-50">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(worksheetOptions.easyReadingHighlight)}
-                    onChange={(e) =>
-                      onChangeWorksheetOptions({
-                        ...worksheetOptions,
-                        easyReadingHighlight: e.target.checked,
-                      })
-                    }
-                    className="h-3.5 w-3.5 accent-amber-600"
-                  />
-                  <span className="whitespace-nowrap">Lectura fàcil</span>
-                </label>
-              </div>
-
-              <div className="flex items-center gap-2">
-                {challenge && (
+                <div className="flex items-center gap-2">
+                  {challenge && (
+                    <button
+                      type="button"
+                      onClick={onToggleCurrentInPrintBatch}
+                      className={`whitespace-nowrap rounded-xl border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                        isCurrentInPrintBatch
+                          ? 'border-teal-600 bg-teal-50 text-teal-800'
+                          : 'border-[#E2D9C8] bg-white text-stone-600 hover:bg-[#FAF7F0]'
+                      }`}
+                    >
+                      {isCurrentInPrintBatch ? '✓ A la selecció' : '+ Selecció'}
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={onToggleCurrentInPrintBatch}
-                    className={`whitespace-nowrap rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
-                      isCurrentInPrintBatch
-                        ? 'border-teal-600 bg-teal-50 text-teal-800'
-                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                    }`}
+                    onClick={() => setShowShortcutsModal(true)}
+                    title="Veure dreceres de teclat (?)"
+                    aria-label="Dreceres de teclat"
+                    className="hidden sm:inline-flex items-center justify-center rounded-lg border border-[#E2D9C8] bg-white px-2 py-0.5 font-mono text-[11px] font-semibold text-stone-500 hover:border-teal-400 hover:text-teal-800"
                   >
-                    {isCurrentInPrintBatch ? '✓ A la selecció' : '+ Selecció'}
+                    ?
                   </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setPreviewScale((s) => (s === 'fit' ? 'full' : 'fit'))}
-                  className="whitespace-nowrap text-[11px] font-medium text-slate-500 hover:text-slate-900"
-                >
-                  {previewScale === 'fit' ? 'Zoom 100%' : 'Ajustar A4'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowShortcutsModal(true)}
-                  title="Veure dreceres de teclat (?)"
-                  aria-label="Dreceres de teclat"
-                  className="hidden sm:inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[11px] font-semibold text-slate-500 hover:border-teal-400 hover:text-teal-800"
-                >
-                  ?
-                </button>
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
-          <div className="overflow-x-auto rounded-2xl border border-slate-200/90 bg-slate-100/80 p-4 sm:p-5">
+          <div className="overflow-x-auto rounded-3xl border border-[#E7E0D3] bg-[#EFE8DC]/75 p-4 sm:p-6">
             {effectivePreviewScope === 'dossier' ? (
               selectedDossierChallenges.length > 0 ? (
                 <div
@@ -3637,11 +3707,11 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
                   <PrintableWorksheet challenges={selectedDossierChallenges} options={worksheetOptions} />
                 </div>
               ) : (
-                <div className="mx-auto flex min-h-[320px] max-w-[660px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white/95 px-6 py-12 text-center shadow-xs">
-                  <p className="font-display text-base font-bold text-slate-900">
+                <div className="mx-auto flex min-h-[320px] max-w-[660px] flex-col items-center justify-center rounded-2xl border border-dashed border-[#D6CCBC] bg-[#FFFDF9] px-6 py-12 text-center shadow-xs">
+                  <p className="font-display text-base font-bold text-[#1F2429]">
                     El dossier seleccionat («{activePreviewDossier?.name}») encara no té reptes
                   </p>
-                  <p className="mt-1.5 text-xs text-slate-500">
+                  <p className="mt-1.5 text-xs text-stone-500">
                     Afegeix reptes des del Banc de Reptes per previsualitzar-ne les fitxes A4.
                   </p>
                 </div>
@@ -3667,17 +3737,16 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
                 <PrintableWorksheet challenges={[challenge]} options={worksheetOptions} />
               </div>
             ) : (
-              <div className="mx-auto flex min-h-[500px] max-w-[660px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white/95 px-6 py-12 text-center shadow-xs sm:px-10">
-                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+              <div className="mx-auto flex min-h-[460px] max-w-[640px] flex-col items-center justify-center rounded-3xl border border-dashed border-[#D6CCBC] bg-[#FFFDF9] px-6 py-12 text-center shadow-xs sm:px-10">
+                <div className="mb-4 flex h-13 w-13 items-center justify-center rounded-2xl bg-amber-100/80 text-orange-600">
                   <Sparkles className="h-6 w-6" />
                 </div>
-                <h3 className="font-display text-lg font-bold text-slate-900">
-                  Cap fitxa carregada al taller
+                <h3 className="font-display text-lg font-bold text-[#1F2429]">
+                  La teva fitxa A4 apareixerà aquí
                 </h3>
-                <p className="mt-2 max-w-md text-xs leading-relaxed text-slate-600">
-                  Tria el curs de Primària (1r–6è), el tema matemàtic i una estratègia prioritària al
-                  panell superior per crear una fitxa A4 nova, comença un esborrany en blanc o
-                  recupera un repte del Banc.
+                <p className="mt-2 max-w-md text-xs leading-relaxed text-stone-600">
+                  Tria el curs (1r–6è), el tema i l’estratègia a dalt i prem{' '}
+                  <strong className="font-semibold text-[#1F2429]">Crear problema</strong>, o bé obre un repte ja fet del Banc.
                 </p>
 
                 <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
@@ -3685,51 +3754,53 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
                     type="button"
                     onClick={handleGenerateSingleProblem}
                     disabled={isAnyGenerating}
-                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-teal-700 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-teal-800 disabled:opacity-60"
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-orange-600 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-orange-700 disabled:opacity-60"
                   >
                     {isGenerating ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     ) : (
-                      <FilePlus2 className="h-3.5 w-3.5" />
+                      <Sparkles className="h-3.5 w-3.5" />
                     )}
-                    <span>{isGenerating ? 'Elaborant...' : 'Generar repte amb IA'}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onCreateBlank(
-                        activeStrategyId,
-                        activeTopicId,
-                        activeLevel,
-                        preferredDiagramType,
-                        activeDifficulty,
-                      )
-                    }
-                    disabled={isAnyGenerating}
-                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5 text-slate-500" />
-                    <span>Fitxa en blanc</span>
+                    <span>{isGenerating ? 'Creant...' : 'Crear problema'}</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={onOpenBank}
-                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#DDD4C5] bg-white px-3.5 py-2.5 text-xs font-semibold text-stone-700 transition-colors hover:bg-[#FAF7F0]"
                   >
-                    <BookOpen className="h-3.5 w-3.5 text-slate-500" />
+                    <BookOpen className="h-3.5 w-3.5 text-teal-700" />
                     <span>Explorar Banc de Reptes</span>
                   </button>
+
+                  {advancedMode && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onCreateBlank(
+                          activeStrategyId,
+                          activeTopicId,
+                          activeLevel,
+                          preferredDiagramType,
+                          activeDifficulty,
+                        )
+                      }
+                      disabled={isAnyGenerating}
+                      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#DDD4C5] bg-white px-3.5 py-2.5 text-xs font-semibold text-stone-700 transition-colors hover:bg-[#FAF7F0] disabled:opacity-60"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5 text-stone-500" />
+                      <span>Fitxa en blanc</span>
+                    </button>
+                  )}
                 </div>
 
                 {latestCustomChallenge && (
                   <button
                     type="button"
                     onClick={() => onChangeChallenge(latestCustomChallenge)}
-                    className="mt-5 text-xs font-medium text-teal-700 hover:underline"
+                    className="mt-5 text-xs font-semibold text-teal-800 hover:underline"
                   >
-                    Obrir l’última fitxa creada al banc: «{latestCustomChallenge.title}»
+                    Obrir l’última fitxa desada: «{latestCustomChallenge.title}»
                   </button>
                 )}
               </div>
@@ -3737,22 +3808,22 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
           </div>
         </section>
 
-        {/* Narrow Right Column: Proposta DUA, Save & Quick Actions / Step 2 Config */}
+        {/* Narrow Right Column: Quick Actions, DUA / Step 2 Config */}
         <aside className="min-w-0 space-y-3">
           {focusMode ? (
             /* SIMPLIFIED FOCUS MODE: Only statement, generate button & toggleable solution editor */
-            <div className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6">
+            <div className="space-y-4 rounded-3xl border border-[#E7E0D3] bg-[#FFFDF9] p-5 sm:p-6 shadow-xs">
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={handleGenerateSingleProblem}
                   disabled={isAnyGenerating}
-                  className="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-teal-700 px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-teal-800 disabled:opacity-60"
+                  className="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-orange-600 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-orange-700 disabled:opacity-60"
                 >
                   {isGenerating ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   ) : (
-                    <FilePlus2 className="h-3.5 w-3.5" />
+                    <Sparkles className="h-3.5 w-3.5" />
                   )}
                   <span>{isGenerating ? 'Generant problema...' : 'Generar problema nou'}</span>
                 </button>
@@ -4004,329 +4075,113 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
 
                 return (
                 <>
-                  {/* COMPACT CARD 1: Proposta DUA de 3 nivells */}
-                  <section className="rounded-2xl border border-indigo-200/90 bg-white p-3.5 sm:p-4 shadow-xs space-y-2.5">
-                    <div className="space-y-0.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <h2 className="inline-flex items-center gap-1.5 font-display text-sm font-bold tracking-tight text-slate-950">
-                          <Layers className="h-4 w-4 text-indigo-700 shrink-0" />
-                          <span>Proposta DUA · 3 nivells</span>
-                        </h2>
-                        <span className="font-mono text-[10.5px] font-semibold text-indigo-700">
-                          {challenge.level}
-                        </span>
-                      </div>
-                      <p className="text-[11px] leading-snug text-slate-600">
-                        3 portes d’entrada amb la mateixa història i estratègia («{selectedStrategy.name}»).
-                      </p>
-                    </div>
-
-                    {duaVersions.length === 0 ? (
-                      <div className="space-y-2.5">
-                        <div className="space-y-1">
-                          <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-200/80 bg-emerald-50/45 px-2.5 py-1.5">
-                            <span className="text-[11px] font-bold text-emerald-900">
-                              1. Suport
-                            </span>
-                            <span className="text-[10px] text-emerald-900/80">
-                              Porta baixa i bastides
-                            </span>
-                          </div>
-                          <div className="flex items-center justify-between gap-2 rounded-lg border border-sky-200/80 bg-sky-50/45 px-2.5 py-1.5">
-                            <span className="text-[11px] font-bold text-sky-900">
-                              2. Base
-                            </span>
-                            <span className="text-[10px] text-sky-900/80">
-                              Repte nuclear del curs
-                            </span>
-                          </div>
-                          <div className="flex items-center justify-between gap-2 rounded-lg border border-amber-200/80 bg-amber-50/45 px-2.5 py-1.5">
-                            <span className="text-[11px] font-bold text-amber-950">
-                              3. Ampliació
-                            </span>
-                            <span className="text-[10px] text-amber-950/80">
-                              Sostre alt i extensió
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={handleGenerateDuaVersions}
-                            disabled={isAnyGenerating || !challenge.statement.trim()}
-                            className="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-indigo-700 px-2.5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-indigo-800 disabled:opacity-60"
-                          >
-                            {isGeneratingDua ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                            ) : (
-                              <Layers className="h-3.5 w-3.5" />
-                            )}
-                            <span>
-                              {isGeneratingDua
-                                ? 'Generant DUA...'
-                                : 'Generar DUA (3 nivells)'}
-                            </span>
-                          </button>
-
-                          {duaBackup && (
-                            <button
-                              type="button"
-                              onClick={restoreDuaBackup}
-                              className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                            >
-                              <Undo2 className="h-3.5 w-3.5" />
-                              <span>Original</span>
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="space-y-2.5">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => handleSaveAllDuaVersions(true)}
-                            className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg bg-indigo-700 px-2.5 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-indigo-800"
-                          >
-                            <FolderPlus className="h-3.5 w-3.5" />
-                            <span>Crear dossier</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleSaveAllDuaVersions(false)}
-                            className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-indigo-200 bg-indigo-50/70 px-2.5 py-1.5 text-[11px] font-semibold text-indigo-900 transition-colors hover:bg-indigo-100"
-                          >
-                            <CopyPlus className="h-3.5 w-3.5" />
-                            <span>Desar els 3</span>
-                          </button>
-                          {duaBackup && (
-                            <button
-                              type="button"
-                              onClick={restoreDuaBackup}
-                              className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
-                            >
-                              <Undo2 className="h-3 w-3" />
-                              <span>Original</span>
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={handleGenerateDuaVersions}
-                            disabled={isAnyGenerating}
-                            className="ml-auto inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-medium text-indigo-700 hover:underline disabled:opacity-50"
-                          >
-                            {isGeneratingDua ? (
-                              <Loader2 className="h-3 w-3 animate-spin" />
-                            ) : (
-                              <Sparkles className="h-3 w-3" />
-                            )}
-                            <span>Regenerar</span>
-                          </button>
-                        </div>
-
-                        <div className="space-y-2">
-                          {duaVersions.map((ver) => {
-                            const isApplied =
-                              challenge.statement.trim() === ver.statement.trim() &&
-                              (challenge.difficulty ?? activeDifficulty) === ver.difficulty;
-                            const badgeClasses =
-                              ver.tier === 'suport'
-                                ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                                : ver.tier === 'base'
-                                  ? 'border-sky-200 bg-sky-50 text-sky-800'
-                                  : 'border-amber-200 bg-amber-50 text-amber-900';
-                            return (
-                              <div
-                                key={ver.tier}
-                                className={`rounded-xl border bg-slate-50/40 p-2.5 space-y-1.5 transition-colors ${
-                                  isApplied
-                                    ? 'border-indigo-600 bg-indigo-50/25 ring-1 ring-indigo-600/20'
-                                    : 'border-slate-200 hover:border-slate-300'
-                                }`}
-                              >
-                                <div className="flex items-start justify-between gap-2">
-                                  <div className="min-w-0 space-y-0.5">
-                                    <div className="flex flex-wrap items-center gap-1.5">
-                                      <span
-                                        className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-bold ${badgeClasses}`}
-                                      >
-                                        {ver.tierLabel}
-                                      </span>
-                                      <span className="text-[10.5px] font-semibold text-slate-500 tabular-nums">
-                                        Nivell {ver.difficulty}/5
-                                      </span>
-                                    </div>
-                                    <h3 className="truncate font-display text-xs font-bold text-slate-900">
-                                      {ver.title}
-                                    </h3>
-                                  </div>
-                                  <button
-                                    type="button"
-                                    onClick={() => applyDuaVersion(ver)}
-                                    className={`shrink-0 whitespace-nowrap rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors ${
-                                      isApplied
-                                        ? 'bg-indigo-700 text-white'
-                                        : 'border border-slate-300 bg-white text-slate-800 hover:border-indigo-600 hover:bg-indigo-50'
-                                    }`}
-                                  >
-                                    {isApplied ? 'Aplicada' : 'Aplicar'}
-                                  </button>
-                                </div>
-                                <p className="text-[10.5px] italic leading-snug text-slate-600">
-                                  {ver.duaScaffolding}
-                                </p>
-                                <p className="text-[11px] leading-snug text-slate-800">
-                                  {ver.statement}
-                                </p>
-                                <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-slate-200/70 pt-1.5 text-[10.5px] text-slate-600">
-                                  <span className="truncate">
-                                    <strong className="font-semibold text-slate-700">Pista:</strong>{' '}
-                                    {ver.hint}
-                                  </span>
-                                  <span className="shrink-0 font-semibold text-indigo-900">
-                                    Resp.: {ver.finalAnswer}
-                                  </span>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-                  </section>
-
-                  {/* COMPACT CARD 2: Save to Bank / Dossier & Quick Actions */}
-                  <section className="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-4 space-y-2.5">
+                  {/* CARD 1: Primary Challenge Actions (Clean in Essencial, full in Avançat) */}
+                  <section className="rounded-3xl border border-[#E7E0D3] bg-[#FFFDF9] p-4 shadow-[0_3px_14px_-6px_rgba(42,33,24,0.07)] space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="min-w-0">
-                        <h2 className="font-display text-sm font-bold tracking-tight text-slate-950">
-                          Desar al banc i accions ràpides
+                        <h2 className="font-display text-sm font-bold tracking-tight text-[#1F2429]">
+                          Què vols fer amb aquest repte?
                         </h2>
-                        <p className="text-[11px] text-slate-500">
-                          {challenge.code} · {isExistingInBank ? 'Desada al Banc' : 'Esborrany actiu'}
+                        <p className="text-[11px] text-stone-500">
+                          {challenge.code} · {isExistingInBank ? 'Desat al Banc' : 'Esborrany actiu'}
                         </p>
                       </div>
-                      <div className="flex items-center gap-1.5">
-                        {speechAvailable && (
-                          <button
-                            type="button"
-                            onClick={handleToggleReadAloud}
-                            title={
-                              isSpeaking
-                                ? 'Aturar lectura en veu alta'
-                                : 'Escolta l’enunciat llegit en veu alta en català (DUA)'
-                            }
-                            className={`inline-flex items-center gap-1 whitespace-nowrap rounded-lg border px-2 py-1 text-[11px] font-semibold transition-colors ${
-                              isSpeaking
-                                ? 'border-teal-700 bg-teal-700 text-white'
-                                : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-teal-400 hover:bg-teal-50/70'
-                            }`}
-                          >
-                            {isSpeaking ? (
-                              <VolumeX className="h-3 w-3" />
-                            ) : (
-                              <Volume2 className="h-3 w-3 text-teal-700" />
-                            )}
-                            <span>{isSpeaking ? 'Aturar' : 'Llegir'}</span>
-                          </button>
-                        )}
+                      {speechAvailable && (
                         <button
                           type="button"
-                          onClick={() =>
-                            onChangeWorksheetOptions({
-                              ...worksheetOptions,
-                              easyReadingHighlight: !worksheetOptions.easyReadingHighlight,
-                            })
+                          onClick={handleToggleReadAloud}
+                          title={
+                            isSpeaking
+                              ? 'Aturar lectura en veu alta'
+                              : 'Escolta l’enunciat llegit en veu alta en català (DUA)'
                           }
-                          title="Ressalta automàticament les dades numèriques clau i la pregunta dins de l’enunciat"
-                          className={`inline-flex items-center gap-1 whitespace-nowrap rounded-lg border px-2 py-1 text-[11px] font-semibold transition-colors ${
-                            worksheetOptions.easyReadingHighlight
-                              ? 'border-amber-500 bg-amber-100 text-amber-950'
-                              : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-amber-400 hover:bg-amber-50/70'
+                          className={`inline-flex items-center gap-1 whitespace-nowrap rounded-xl border px-2.5 py-1.5 text-[11px] font-semibold transition-colors ${
+                            isSpeaking
+                              ? 'border-teal-700 bg-teal-700 text-white'
+                              : 'border-[#E2D9C8] bg-[#FAF7F0] text-stone-700 hover:border-teal-400 hover:bg-teal-50/70'
                           }`}
                         >
-                          <Highlighter className="h-3 w-3" />
-                          <span>Lectura fàcil</span>
+                          {isSpeaking ? (
+                            <VolumeX className="h-3.5 w-3.5" />
+                          ) : (
+                            <Volume2 className="h-3.5 w-3.5 text-teal-700" />
+                          )}
+                          <span>{isSpeaking ? 'Aturar' : 'Llegir'}</span>
                         </button>
-                      </div>
+                      )}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-1.5">
+                    {/* Primary Save & Worksheet CTA buttons */}
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => onSaveToBank(challenge)}
+                          className="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-teal-700 px-3.5 py-2.5 text-xs font-bold text-white shadow-2xs transition-colors hover:bg-teal-800"
+                        >
+                          <CopyPlus className="h-3.5 w-3.5" />
+                          <span>{isExistingInBank ? 'Actualitzar al Banc' : 'Desar al Banc'}</span>
+                        </button>
+                        {isExistingInBank && (
+                          <button
+                            type="button"
+                            onClick={() => onSaveAsNew(challenge)}
+                            className="flex items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-[#DDD4C5] bg-white px-2.5 py-2.5 text-xs font-semibold text-stone-800 transition-colors hover:bg-[#FAF7F0]"
+                          >
+                            <span>Desar com a nou</span>
+                          </button>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => onChangeActiveTab('worksheet')}
+                        className="flex w-full items-center justify-between gap-2 rounded-xl border border-orange-200/90 bg-orange-50/80 px-3.5 py-2.5 text-xs font-bold text-orange-950 transition-colors hover:bg-orange-100/80"
+                      >
+                        <span className="inline-flex items-center gap-1.5">
+                          <LayoutTemplate className="h-3.5 w-3.5 text-orange-600" />
+                          <span>Personalitzar Fitxa A4 i PDF</span>
+                        </span>
+                        <span aria-hidden="true">→</span>
+                      </button>
+                    </div>
+
+                    {/* Essential quick row: Regenerar + Compartir */}
+                    <div className="grid grid-cols-2 gap-1.5">
                       <button
                         type="button"
                         onClick={regenerateStatement}
                         disabled={isAnyGenerating}
-                        className="inline-flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-100 disabled:opacity-50"
+                        className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-[#E2D9C8] bg-[#FAF7F0] px-2.5 py-1.5 text-[11px] font-semibold text-stone-700 transition-colors hover:bg-white disabled:opacity-50"
                       >
                         {isGeneratingStatement ? (
                           <Loader2 className="h-3 w-3 animate-spin" />
                         ) : (
-                          <Sparkles className="h-3 w-3 text-teal-700" />
+                          <Sparkles className="h-3 w-3 text-orange-600" />
                         )}
-                        <span>{isGeneratingStatement ? 'Regenerant...' : 'Regenerar enunciat'}</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={handleSuggestVariants}
-                        disabled={isAnyGenerating || !challenge.statement.trim()}
-                        title="Reescriu el problema amb temàtiques alternatives mantenint dades i estratègia"
-                        className="inline-flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-medium text-slate-700 transition-colors hover:border-teal-300 hover:bg-teal-50/70 hover:text-teal-900 disabled:opacity-50"
-                      >
-                        {isSuggestingVariants ? (
-                          <Loader2 className="h-3 w-3 animate-spin" />
-                        ) : (
-                          <Shuffle className="h-3 w-3 text-teal-700" />
-                        )}
-                        <span>{isSuggestingVariants ? 'Creant variants...' : 'Variants temàtiques'}</span>
-                      </button>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={handleCopyChallengeForDocs}
-                        title="Copia el repte amb format net (títol, enunciat, pistes i solució) llest per enganxar a Google Docs o Word"
-                        className="inline-flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-700 transition-colors hover:border-teal-300 hover:bg-teal-50/70 hover:text-teal-900"
-                      >
-                        <ClipboardCopy className="h-3 w-3 text-teal-700" />
-                        <span>Copiar Docs</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          downloadChallengesAsWord([challenge], worksheetOptions, challenge.title);
-                          showToast('Fitxa editable descarregada en format Word (.doc).');
-                        }}
-                        title="Descarrega la fitxa editable en format Microsoft Word / LibreOffice (.doc)"
-                        className="inline-flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-700 transition-colors hover:border-teal-300 hover:bg-teal-50/70 hover:text-teal-900"
-                      >
-                        <FileText className="h-3 w-3 text-teal-700" />
-                        <span>Word (.doc)</span>
+                        <span>{isGeneratingStatement ? 'Regenerant...' : 'Regenerar'}</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={handleShareChallengeLink}
                         title="Genera i copia una URL directa per obrir aquest repte des de qualsevol dispositiu"
-                        className="inline-flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-700 transition-colors hover:border-teal-300 hover:bg-teal-50/70 hover:text-teal-900"
+                        className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-[#E2D9C8] bg-[#FAF7F0] px-2.5 py-1.5 text-[11px] font-semibold text-stone-700 transition-colors hover:bg-white"
                       >
                         <Link2 className="h-3 w-3 text-teal-700" />
                         <span>Compartir enllaç</span>
                       </button>
                     </div>
 
-                    {/* Thematic Variants Selector */}
+                    {/* Thematic Variants Selector (shown whenever variants exist) */}
                     {(suggestedVariants.length > 0 || variantBackup) && (
-                      <div className="rounded-xl border border-teal-200 bg-teal-50/35 p-2.5 space-y-2">
+                      <div className="rounded-2xl border border-teal-200 bg-teal-50/40 p-2.5 space-y-2">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
                             <div className="text-[11px] font-bold text-teal-950">
                               Variants temàtiques suggerides
                             </div>
-                            <p className="text-[10.5px] text-slate-600">
+                            <p className="text-[10.5px] text-stone-600">
                               Mateixes dades i estratègia «{selectedStrategy.name}»
                             </p>
                           </div>
@@ -4335,7 +4190,7 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
                               <button
                                 type="button"
                                 onClick={restoreVariantBackup}
-                                className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-slate-300 bg-white px-2 py-1 text-[10.5px] font-medium text-slate-700 hover:bg-slate-50"
+                                className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-[#DDD4C5] bg-white px-2 py-1 text-[10.5px] font-medium text-stone-700 hover:bg-[#FAF7F0]"
                               >
                                 <Undo2 className="h-3 w-3" />
                                 <span>Original</span>
@@ -4345,7 +4200,7 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
                               <button
                                 type="button"
                                 onClick={() => setSuggestedVariants([])}
-                                className="text-[10.5px] font-medium text-slate-500 hover:text-slate-800"
+                                className="text-[10.5px] font-medium text-stone-500 hover:text-stone-800"
                               >
                                 Tancar
                               </button>
@@ -4361,10 +4216,10 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
                               return (
                                 <div
                                   key={`${variant.themeLabel}-${vIdx}`}
-                                  className={`rounded-lg border bg-white p-2 space-y-1 transition-colors ${
+                                  className={`rounded-xl border bg-white p-2 space-y-1 transition-colors ${
                                     isApplied
                                       ? 'border-teal-600 ring-1 ring-teal-600/20'
-                                      : 'border-slate-200'
+                                      : 'border-[#E7E0D3]'
                                   }`}
                                 >
                                   <div className="flex items-center justify-between gap-2">
@@ -4372,23 +4227,23 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
                                       <span className="text-[10.5px] font-semibold text-teal-700">
                                         {variant.themeLabel}
                                       </span>
-                                      <h4 className="truncate font-display text-xs font-bold text-slate-900">
+                                      <h4 className="truncate font-display text-xs font-bold text-[#1F2429]">
                                         {variant.title}
                                       </h4>
                                     </div>
                                     <button
                                       type="button"
                                       onClick={() => applyVariant(variant)}
-                                      className={`shrink-0 whitespace-nowrap rounded-md px-2 py-1 text-[10.5px] font-semibold transition-colors ${
+                                      className={`shrink-0 whitespace-nowrap rounded-lg px-2 py-1 text-[10.5px] font-semibold transition-colors ${
                                         isApplied
                                           ? 'bg-teal-700 text-white'
-                                          : 'border border-slate-300 bg-white text-slate-800 hover:border-teal-600 hover:bg-teal-50'
+                                          : 'border border-[#DDD4C5] bg-white text-stone-800 hover:border-teal-600 hover:bg-teal-50'
                                       }`}
                                     >
                                       {isApplied ? 'Aplicada' : 'Aplicar'}
                                     </button>
                                   </div>
-                                  <p className="text-[11px] leading-snug text-slate-700">
+                                  <p className="text-[11px] leading-snug text-stone-700">
                                     {variant.statement}
                                   </p>
                                 </div>
@@ -4399,145 +4254,420 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
                       </div>
                     )}
 
-                    {/* Save Actions */}
-                    <div className="space-y-2 border-t border-slate-100 pt-2.5">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => onSaveToBank(challenge)}
-                          className="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-slate-800"
-                        >
-                          <CopyPlus className="h-3.5 w-3.5" />
-                          <span>{isExistingInBank ? 'Actualitzar al Banc' : 'Desar al Banc'}</span>
-                        </button>
-                        {isExistingInBank && (
-                          <button
-                            type="button"
-                            onClick={() => onSaveAsNew(challenge)}
-                            className="flex items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-50"
-                          >
-                            <span>Desar com a nou</span>
-                          </button>
-                        )}
-                      </div>
-
-                      {/* Direct Save & Add to Dossier */}
-                      {(() => {
-                        const effectiveSelection =
-                          targetDossierSelection === '__NEW__' ||
-                          dossiers.some((d) => d.id === targetDossierSelection)
-                            ? targetDossierSelection
-                            : dossiers[0]?.id ?? '__NEW__';
-                        const challengeDossiers = dossiers.filter((d) =>
-                          d.challengeIds.includes(challenge.id),
-                        );
-                        return (
-                          <div className="rounded-xl border border-teal-200/80 bg-teal-50/40 p-2.5 space-y-1.5">
-                            <div className="flex flex-wrap items-center justify-between gap-1.5">
-                              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-teal-950">
-                                <FolderPlus className="h-3.5 w-3.5 text-teal-700" />
-                                <span>Desar i afegir al dossier</span>
-                              </span>
-                              {challengeDossiers.length > 0 && (
-                                <span className="truncate text-[10.5px] font-medium text-teal-800">
-                                  A {challengeDossiers.map((d) => `«${d.name}»`).join(', ')}
-                                </span>
-                              )}
-                            </div>
-
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <select
-                                aria-label="Seleccionar dossier destí"
-                                value={effectiveSelection}
-                                onChange={(e) => setTargetDossierSelection(e.target.value)}
-                                className="min-w-0 w-full flex-1 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-medium text-slate-900 focus:border-teal-600 focus:outline-none"
-                              >
-                                {dossiers.map((d) => (
-                                  <option key={d.id} value={d.id}>
-                                    {d.name} ({d.challengeIds.length}{' '}
-                                    {d.challengeIds.length === 1 ? 'repte' : 'reptes'})
-                                  </option>
-                                ))}
-                                <option value="__NEW__">+ Crear un dossier nou...</option>
-                              </select>
-
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  if (effectiveSelection === '__NEW__') {
-                                    const resolvedName =
-                                      inlineNewDossierName.trim() ||
-                                      `Dossier · ${challenge.title || selectedTopic.shortName}`;
-                                    onSaveChallengeToDossier(challenge, {newDossierName: resolvedName});
-                                    setInlineNewDossierName('');
-                                    setTargetDossierSelection('__NEW__');
-                                  } else {
-                                    onSaveChallengeToDossier(challenge, {
-                                      dossierId: effectiveSelection,
-                                    });
-                                  }
-                                }}
-                                className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg bg-teal-700 px-2.5 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-teal-800"
-                              >
-                                <FolderPlus className="h-3.5 w-3.5" />
-                                <span>
-                                  {effectiveSelection === '__NEW__'
-                                    ? 'Crear dossier'
-                                    : 'Afegir'}
-                                </span>
-                              </button>
-                            </div>
-
-                            {effectiveSelection === '__NEW__' && (
-                              <input
-                                type="text"
-                                value={inlineNewDossierName}
-                                onChange={(e) => setInlineNewDossierName(e.target.value)}
-                                placeholder={`Nom del nou dossier (ex: Dossier · ${selectedTopic.shortName})`}
-                                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none"
-                              />
-                            )}
-                          </div>
-                        );
-                      })()}
-
-                      {/* Bridge to Step 2: Fitxa A4 */}
+                    {/* Progressive Disclosure Fold: Més accions */}
+                    {!advancedMode && (
                       <button
                         type="button"
-                        onClick={() => onChangeActiveTab('worksheet')}
-                        className="flex w-full items-center justify-between gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-[11.5px] font-semibold text-indigo-900 transition-colors hover:bg-indigo-100/70"
+                        onClick={() => setShowMoreQuickActions((v) => !v)}
+                        aria-expanded={showMoreQuickActions}
+                        className="flex w-full items-center justify-between rounded-xl border border-[#ECE4D6] bg-[#FAF6EE] px-3 py-1.5 text-[11px] font-semibold text-stone-600 transition-colors hover:bg-[#F3EDE2] hover:text-[#1F2429]"
                       >
-                        <span className="inline-flex items-center gap-1.5">
-                          <LayoutTemplate className="h-3.5 w-3.5 text-indigo-700" />
-                          <span>Pas 2 · Maquetar Fitxa A4 i PDF</span>
-                        </span>
-                        <span aria-hidden="true">→</span>
+                        <span>Més accions (Word, Docs, variants, dossiers...)</span>
+                        {showMoreQuickActions ? (
+                          <ChevronUp className="h-3.5 w-3.5 text-stone-400" />
+                        ) : (
+                          <ChevronDown className="h-3.5 w-3.5 text-stone-400" />
+                        )}
                       </button>
-                    </div>
+                    )}
+
+                    {(advancedMode || showMoreQuickActions) && (
+                      <div className="space-y-2 border-t border-[#EFE8DC] pt-2.5">
+                        <div className="grid grid-cols-2 gap-1.5">
+                          <button
+                            type="button"
+                            onClick={handleSuggestVariants}
+                            disabled={isAnyGenerating || !challenge.statement.trim()}
+                            title="Reescriu el problema amb temàtiques alternatives mantenint dades i estratègia"
+                            className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-[#E2D9C8] bg-white px-2.5 py-1.5 text-[11px] font-medium text-stone-700 transition-colors hover:border-teal-400 hover:bg-teal-50/60 disabled:opacity-50"
+                          >
+                            {isSuggestingVariants ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : (
+                              <Shuffle className="h-3 w-3 text-teal-700" />
+                            )}
+                            <span>{isSuggestingVariants ? 'Variants...' : 'Variants temàtiques'}</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onChangeWorksheetOptions({
+                                ...worksheetOptions,
+                                easyReadingHighlight: !worksheetOptions.easyReadingHighlight,
+                              })
+                            }
+                            title="Ressalta automàticament les dades numèriques clau i la pregunta dins de l’enunciat"
+                            className={`inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-xl border px-2.5 py-1.5 text-[11px] font-semibold transition-colors ${
+                              worksheetOptions.easyReadingHighlight
+                                ? 'border-amber-500 bg-amber-100 text-amber-950'
+                                : 'border-[#E2D9C8] bg-white text-stone-700 hover:border-amber-400 hover:bg-amber-50/60'
+                            }`}
+                          >
+                            <Highlighter className="h-3 w-3" />
+                            <span>Lectura fàcil</span>
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-1.5">
+                          <button
+                            type="button"
+                            onClick={handleCopyChallengeForDocs}
+                            title="Copia el repte amb format net llest per enganxar a Google Docs o Word"
+                            className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-[#E2D9C8] bg-white px-2.5 py-1.5 text-[11px] font-medium text-stone-700 transition-colors hover:border-teal-400 hover:bg-teal-50/60"
+                          >
+                            <ClipboardCopy className="h-3 w-3 text-teal-700" />
+                            <span>Copiar Docs</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              downloadChallengesAsWord([challenge], worksheetOptions, challenge.title);
+                              showToast('Fitxa editable descarregada en format Word (.doc).');
+                            }}
+                            title="Descarrega la fitxa editable en format Microsoft Word / LibreOffice (.doc)"
+                            className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-[#E2D9C8] bg-white px-2.5 py-1.5 text-[11px] font-medium text-stone-700 transition-colors hover:border-teal-400 hover:bg-teal-50/60"
+                          >
+                            <FileText className="h-3 w-3 text-teal-700" />
+                            <span>Word (.doc)</span>
+                          </button>
+                        </div>
+
+                        {/* Direct Save & Add to Dossier */}
+                        {(() => {
+                          const effectiveSelection =
+                            targetDossierSelection === '__NEW__' ||
+                            dossiers.some((d) => d.id === targetDossierSelection)
+                              ? targetDossierSelection
+                              : dossiers[0]?.id ?? '__NEW__';
+                          const challengeDossiers = dossiers.filter((d) =>
+                            d.challengeIds.includes(challenge.id),
+                          );
+                          return (
+                            <div className="rounded-2xl border border-teal-200/80 bg-teal-50/45 p-2.5 space-y-1.5">
+                              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-teal-950">
+                                  <FolderPlus className="h-3.5 w-3.5 text-teal-700" />
+                                  <span>Afegir a un dossier</span>
+                                </span>
+                                {challengeDossiers.length > 0 && (
+                                  <span className="truncate text-[10.5px] font-medium text-teal-800">
+                                    A {challengeDossiers.map((d) => `«${d.name}»`).join(', ')}
+                                  </span>
+                                )}
+                              </div>
+
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <select
+                                  aria-label="Seleccionar dossier destí"
+                                  value={effectiveSelection}
+                                  onChange={(e) => setTargetDossierSelection(e.target.value)}
+                                  className="min-w-0 w-full flex-1 rounded-xl border border-[#DDD4C5] bg-white px-2.5 py-1.5 text-xs font-medium text-[#1F2429] focus:border-teal-600 focus:outline-none"
+                                >
+                                  {dossiers.map((d) => (
+                                    <option key={d.id} value={d.id}>
+                                      {d.name} ({d.challengeIds.length}{' '}
+                                      {d.challengeIds.length === 1 ? 'repte' : 'reptes'})
+                                    </option>
+                                  ))}
+                                  <option value="__NEW__">+ Crear un dossier nou...</option>
+                                </select>
+
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (effectiveSelection === '__NEW__') {
+                                      const resolvedName =
+                                        inlineNewDossierName.trim() ||
+                                        `Dossier · ${challenge.title || selectedTopic.shortName}`;
+                                      onSaveChallengeToDossier(challenge, {newDossierName: resolvedName});
+                                      setInlineNewDossierName('');
+                                      setTargetDossierSelection('__NEW__');
+                                    } else {
+                                      onSaveChallengeToDossier(challenge, {
+                                        dossierId: effectiveSelection,
+                                      });
+                                    }
+                                  }}
+                                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-xl bg-teal-700 px-2.5 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-teal-800"
+                                >
+                                  <FolderPlus className="h-3.5 w-3.5" />
+                                  <span>
+                                    {effectiveSelection === '__NEW__'
+                                      ? 'Crear dossier'
+                                      : 'Afegir'}
+                                  </span>
+                                </button>
+                              </div>
+
+                              {effectiveSelection === '__NEW__' && (
+                                <input
+                                  type="text"
+                                  value={inlineNewDossierName}
+                                  onChange={(e) => setInlineNewDossierName(e.target.value)}
+                                  placeholder={`Nom del nou dossier (ex: Dossier · ${selectedTopic.shortName})`}
+                                  className="w-full rounded-xl border border-[#DDD4C5] bg-white px-2.5 py-1.5 text-xs text-[#1F2429] placeholder:text-stone-400 focus:border-teal-600 focus:outline-none"
+                                />
+                              )}
+                            </div>
+                          );
+                        })()}
+                      </div>
+                    )}
                   </section>
 
-                  {/* DISCREET OPTIONAL MANUAL EDITOR (Collapsed by default!) */}
-                  <div className="rounded-2xl border border-slate-200/90 bg-white overflow-hidden">
+                  {/* CARD 2: Adaptació DUA de 3 nivells (Compact button in Essencial, expanded on click or Avançat) */}
+                  {!advancedMode && !showDuaPanel && duaVersions.length === 0 && !duaBackup ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowDuaPanel(true)}
+                      className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[#E7E0D3] bg-[#FFFDF9] px-4 py-3 text-left transition-all hover:border-amber-300 hover:bg-amber-50/35"
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
+                          <Layers className="h-4 w-4" />
+                        </span>
+                        <div className="min-w-0">
+                          <div className="font-display text-xs font-bold text-[#1F2429]">
+                            Adaptar a 3 nivells DUA
+                          </div>
+                          <p className="truncate text-[10.5px] text-stone-500">
+                            Suport, Base i Ampliació amb la mateixa història
+                          </p>
+                        </div>
+                      </div>
+                      <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-amber-900">
+                        <span>Obrir</span>
+                        <ChevronDown className="h-3.5 w-3.5 text-stone-400" />
+                      </span>
+                    </button>
+                  ) : (
+                    <section className="rounded-3xl border border-[#E7E0D3] bg-[#FFFDF9] p-4 shadow-2xs space-y-2.5">
+                      <div className="space-y-0.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <h2 className="inline-flex items-center gap-1.5 font-display text-sm font-bold tracking-tight text-[#1F2429]">
+                            <Layers className="h-4 w-4 text-amber-700 shrink-0" />
+                            <span>Proposta DUA · 3 nivells</span>
+                          </h2>
+                          <div className="flex items-center gap-2">
+                            <span className="rounded-full bg-amber-100 px-2 py-0.5 font-mono text-[10.5px] font-bold text-amber-900">
+                              {challenge.level}
+                            </span>
+                            {!advancedMode && duaVersions.length === 0 && !duaBackup && (
+                              <button
+                                type="button"
+                                onClick={() => setShowDuaPanel(false)}
+                                className="text-[11px] font-medium text-stone-500 hover:text-[#1F2429]"
+                              >
+                                Plegar
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                        <p className="text-[11px] leading-snug text-stone-600">
+                          3 portes d’entrada amb la mateixa història i estratègia («{selectedStrategy.name}»).
+                        </p>
+                      </div>
+
+                      {duaVersions.length === 0 ? (
+                        <div className="space-y-2.5">
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200/80 bg-emerald-50/55 px-2.5 py-1.5">
+                              <span className="text-[11px] font-bold text-emerald-900">
+                                1. Suport
+                              </span>
+                              <span className="text-[10px] text-emerald-900/80">
+                                Porta baixa i bastides
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between gap-2 rounded-xl border border-sky-200/80 bg-sky-50/55 px-2.5 py-1.5">
+                              <span className="text-[11px] font-bold text-sky-900">
+                                2. Base
+                              </span>
+                              <span className="text-[10px] text-sky-900/80">
+                                Repte nuclear del curs
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-200/80 bg-amber-50/55 px-2.5 py-1.5">
+                              <span className="text-[11px] font-bold text-amber-950">
+                                3. Ampliació
+                              </span>
+                              <span className="text-[10px] text-amber-950/80">
+                                Sostre alt i extensió
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={handleGenerateDuaVersions}
+                              disabled={isAnyGenerating || !challenge.statement.trim()}
+                              className="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-teal-700 px-3 py-2 text-xs font-bold text-white shadow-2xs transition-colors hover:bg-teal-800 disabled:opacity-60"
+                            >
+                              {isGeneratingDua ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              ) : (
+                                <Layers className="h-3.5 w-3.5" />
+                              )}
+                              <span>
+                                {isGeneratingDua
+                                  ? 'Generant DUA...'
+                                  : 'Generar DUA (3 nivells)'}
+                              </span>
+                            </button>
+
+                            {duaBackup && (
+                              <button
+                                type="button"
+                                onClick={restoreDuaBackup}
+                                className="inline-flex items-center gap-1 whitespace-nowrap rounded-xl border border-[#DDD4C5] bg-white px-2.5 py-2 text-xs font-semibold text-stone-700 hover:bg-[#FAF7F0]"
+                              >
+                                <Undo2 className="h-3.5 w-3.5" />
+                                <span>Original</span>
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="space-y-2.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleSaveAllDuaVersions(true)}
+                              className="inline-flex items-center gap-1 whitespace-nowrap rounded-xl bg-teal-700 px-2.5 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-teal-800"
+                            >
+                              <FolderPlus className="h-3.5 w-3.5" />
+                              <span>Crear dossier</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleSaveAllDuaVersions(false)}
+                              className="inline-flex items-center gap-1 whitespace-nowrap rounded-xl border border-teal-200 bg-teal-50/80 px-2.5 py-1.5 text-[11px] font-semibold text-teal-900 transition-colors hover:bg-teal-100"
+                            >
+                              <CopyPlus className="h-3.5 w-3.5" />
+                              <span>Desar els 3</span>
+                            </button>
+                            {duaBackup && (
+                              <button
+                                type="button"
+                                onClick={restoreDuaBackup}
+                                className="inline-flex items-center gap-1 whitespace-nowrap rounded-xl border border-[#DDD4C5] bg-white px-2 py-1.5 text-[11px] font-medium text-stone-700 hover:bg-[#FAF7F0]"
+                              >
+                                <Undo2 className="h-3 w-3" />
+                                <span>Original</span>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={handleGenerateDuaVersions}
+                              disabled={isAnyGenerating}
+                              className="ml-auto inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-semibold text-teal-800 hover:underline disabled:opacity-50"
+                            >
+                              {isGeneratingDua ? (
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                              ) : (
+                                <Sparkles className="h-3 w-3" />
+                              )}
+                              <span>Regenerar</span>
+                            </button>
+                          </div>
+
+                          <div className="space-y-2">
+                            {duaVersions.map((ver) => {
+                              const isApplied =
+                                challenge.statement.trim() === ver.statement.trim() &&
+                                (challenge.difficulty ?? activeDifficulty) === ver.difficulty;
+                              const badgeClasses =
+                                ver.tier === 'suport'
+                                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                                  : ver.tier === 'base'
+                                    ? 'border-sky-200 bg-sky-50 text-sky-800'
+                                    : 'border-amber-200 bg-amber-50 text-amber-900';
+                              return (
+                                <div
+                                  key={ver.tier}
+                                  className={`rounded-2xl border bg-[#FAF7F0]/70 p-2.5 space-y-1.5 transition-colors ${
+                                    isApplied
+                                      ? 'border-teal-600 bg-teal-50/35 ring-1 ring-teal-600/20'
+                                      : 'border-[#E7E0D3] hover:border-stone-300'
+                                  }`}
+                                >
+                                  <div className="flex items-start justify-between gap-2">
+                                    <div className="min-w-0 space-y-0.5">
+                                      <div className="flex flex-wrap items-center gap-1.5">
+                                        <span
+                                          className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${badgeClasses}`}
+                                        >
+                                          {ver.tierLabel}
+                                        </span>
+                                        <span className="text-[10.5px] font-semibold text-stone-500 tabular-nums">
+                                          Nivell {ver.difficulty}/5
+                                        </span>
+                                      </div>
+                                      <h3 className="truncate font-display text-xs font-bold text-[#1F2429]">
+                                        {ver.title}
+                                      </h3>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => applyDuaVersion(ver)}
+                                      className={`shrink-0 whitespace-nowrap rounded-xl px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                                        isApplied
+                                          ? 'bg-teal-700 text-white'
+                                          : 'border border-[#DDD4C5] bg-white text-stone-800 hover:border-teal-600 hover:bg-teal-50'
+                                      }`}
+                                    >
+                                      {isApplied ? 'Aplicada' : 'Aplicar'}
+                                    </button>
+                                  </div>
+                                  <p className="text-[10.5px] italic leading-snug text-stone-600">
+                                    {ver.duaScaffolding}
+                                  </p>
+                                  <p className="text-[11px] leading-snug text-[#1F2429]">
+                                    {ver.statement}
+                                  </p>
+                                  <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-[#E7E0D3] pt-1.5 text-[10.5px] text-stone-600">
+                                    <span className="truncate">
+                                      <strong className="font-semibold text-stone-700">Pista:</strong>{' '}
+                                      {ver.hint}
+                                    </span>
+                                    <span className="shrink-0 font-semibold text-teal-900">
+                                      Resp.: {ver.finalAnswer}
+                                    </span>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </section>
+                  )}
+
+                  {/* CARD 3: Optional Manual Content Editor (Collapsed by default) */}
+                  <div className="rounded-2xl border border-[#E7E0D3] bg-[#FFFDF9] overflow-hidden">
                     <button
                       type="button"
                       onClick={() => setShowManualEditor((v) => !v)}
                       aria-expanded={showManualEditor}
-                      className="flex w-full items-center justify-between gap-2 px-4 py-2.5 text-left transition-colors hover:bg-slate-50"
+                      className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left transition-colors hover:bg-[#FAF6EE]"
                     >
                       <div className="min-w-0">
-                        <div className="text-xs font-semibold text-slate-700">
-                          Edició manual avançada (opcional)
+                        <div className="font-display text-xs font-bold text-[#1F2429]">
+                          Editar enunciat, pistes o esquema
                         </div>
-                        <p className="truncate text-[10.5px] text-slate-500">
-                          Retoca enunciat, pistes, guia, esquema o solució
+                        <p className="truncate text-[10.5px] text-stone-500">
+                          Retoca el text, la guia, el diagrama o la solució
                         </p>
                       </div>
-                      <span className="inline-flex items-center gap-1 shrink-0 text-[11px] font-medium text-slate-500">
+                      <span className="inline-flex items-center gap-1 shrink-0 text-[11px] font-semibold text-stone-600">
                         <span>{showManualEditor ? 'Amagar' : 'Obrir'}</span>
                         {showManualEditor ? (
-                          <ChevronUp className="h-3.5 w-3.5 text-slate-400" />
+                          <ChevronUp className="h-3.5 w-3.5 text-stone-400" />
                         ) : (
-                          <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+                          <ChevronDown className="h-3.5 w-3.5 text-stone-400" />
                         )}
                       </span>
                     </button>
@@ -5315,1029 +5445,1050 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
                 </>
                 );
               })() : (
-                <section className="rounded-2xl border border-indigo-200/80 bg-white p-3.5 sm:p-4 shadow-xs space-y-2.5">
-                  <div className="space-y-0.5">
-                    <h2 className="inline-flex items-center gap-1.5 font-display text-sm font-bold tracking-tight text-slate-950">
-                      <Layers className="h-4 w-4 text-indigo-700 shrink-0" />
-                      <span>Proposta DUA · 3 nivells</span>
+                <section className="rounded-3xl border border-[#E7E0D3] bg-[#FFFDF9] p-4 sm:p-5 shadow-2xs space-y-3">
+                  <div className="space-y-1">
+                    <h2 className="font-display text-sm font-bold tracking-tight text-[#1F2429]">
+                      Com començar en 3 passos
                     </h2>
-                    <p className="text-[11px] leading-snug text-slate-600">
-                      Quan creïs un problema o n’obris un del Banc, podràs generar aquí les 3 versions DUA (Suport, Base i Ampliació).
+                    <p className="text-[11.5px] leading-snug text-stone-600">
+                      Tot el taller està pensat per anar de pressa i sense embolics:
                     </p>
                   </div>
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-200/70 bg-emerald-50/35 px-2.5 py-1.5">
-                      <span className="text-[11px] font-bold text-emerald-900">1. Suport</span>
-                      <span className="text-[10px] text-emerald-900/75">Porta baixa i bastides</span>
+                  <div className="space-y-1.5">
+                    <div className="flex items-center gap-2.5 rounded-xl border border-amber-200/80 bg-amber-50/55 px-3 py-2">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-200 text-[11px] font-bold text-amber-950">
+                        1
+                      </span>
+                      <span className="text-[11.5px] font-medium text-amber-950">
+                        Tria el curs (1r–6è), el tema i l’estratègia.
+                      </span>
                     </div>
-                    <div className="flex items-center justify-between gap-2 rounded-lg border border-sky-200/70 bg-sky-50/35 px-2.5 py-1.5">
-                      <span className="text-[11px] font-bold text-sky-900">2. Base</span>
-                      <span className="text-[10px] text-sky-900/75">Repte central del curs</span>
+                    <div className="flex items-center gap-2.5 rounded-xl border border-orange-200/80 bg-orange-50/55 px-3 py-2">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-orange-200 text-[11px] font-bold text-orange-950">
+                        2
+                      </span>
+                      <span className="text-[11.5px] font-medium text-orange-950">
+                        Prem <strong>Crear problema</strong>.
+                      </span>
                     </div>
-                    <div className="flex items-center justify-between gap-2 rounded-lg border border-amber-200/70 bg-amber-50/35 px-2.5 py-1.5">
-                      <span className="text-[11px] font-bold text-amber-950">3. Ampliació</span>
-                      <span className="text-[10px] text-amber-950/75">Sostre alt i extensió</span>
+                    <div className="flex items-center gap-2.5 rounded-xl border border-teal-200/80 bg-teal-50/55 px-3 py-2">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-teal-200 text-[11px] font-bold text-teal-950">
+                        3
+                      </span>
+                      <span className="text-[11.5px] font-medium text-teal-950">
+                        Desa’l al Banc o descarrega el PDF A4!
+                      </span>
                     </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                    <button
-                      type="button"
-                      onClick={handleGenerateSingleProblem}
-                      disabled={isAnyGenerating}
-                      className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-teal-700 px-2.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-teal-800 disabled:opacity-60"
-                    >
-                      <FilePlus2 className="h-3.5 w-3.5" />
-                      <span>Crear problema</span>
-                    </button>
+                  <div className="pt-1">
                     <button
                       type="button"
                       onClick={onOpenBank}
-                      className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+                      className="flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#DDD4C5] bg-[#FAF7F0] px-3 py-2 text-xs font-semibold text-stone-700 transition-colors hover:bg-white hover:text-[#1F2429]"
                     >
-                      <BookOpen className="h-3.5 w-3.5 text-slate-500" />
-                      <span>Banc</span>
+                      <BookOpen className="h-3.5 w-3.5 text-teal-700" />
+                      <span>O tria un repte fet del Banc</span>
                     </button>
                   </div>
                 </section>
               )}
             </div>
           ) : (
-            /* PAS 2: FITXA A4 I IMPRESSIÓ (Indigo visual identity) */
-            <div className="space-y-3.5 rounded-2xl border border-slate-200/90 bg-white p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-200/80 bg-indigo-50/70 px-3.5 py-3 text-xs">
+            /* PAS 2: FITXA A4 I IMPRESSIÓ (Warm notebook aesthetic + Mode Essencial progressive disclosure) */
+            <div className="space-y-4 rounded-3xl border border-[#E7E0D3] bg-[#FFFDF9] p-4 sm:p-5 shadow-[0_4px_18px_-6px_rgba(42,33,24,0.08)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200/85 bg-amber-50/65 px-3.5 py-3 text-xs">
                 <div className="min-w-0">
-                  <h2 className="font-display text-sm font-bold text-indigo-950">
-                    Configuració de la fitxa imprimible A4
+                  <h2 className="font-display text-sm font-bold text-[#1F2429]">
+                    Maquetació de la fitxa A4
                   </h2>
-                  <p className="mt-0.5 truncate text-xs text-indigo-900/80">
+                  <p className="mt-0.5 truncate text-[11.5px] text-stone-600">
                     {challenge
-                      ? `Repte actiu: ${challenge.title} (${challenge.level})`
+                      ? `${challenge.title} · ${challenge.level}`
                       : batchChallenges.length > 0
-                        ? `Lot seleccionat: ${batchChallenges.length} reptes`
-                        : 'Configura l’estil del paper i els blocs visibles abans d’imprimir.'}
+                        ? `Selecció de ${batchChallenges.length} reptes`
+                        : 'Tria plantilla, lletra i descarrega el PDF.'}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => onChangeActiveTab('challenge')}
-                  className="shrink-0 whitespace-nowrap rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-indigo-800 transition-colors hover:bg-indigo-100/60"
+                  className="shrink-0 whitespace-nowrap rounded-xl border border-amber-300/80 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-800 transition-colors hover:bg-amber-50"
                 >
-                  ← Tornar a Crear i DUA
+                  ← Tornar al repte
                 </button>
               </div>
 
-            {/* 1-Click A4 Worksheet Presets (#1) */}
-            <div className="rounded-xl border border-indigo-200/70 bg-indigo-50/35 p-3 space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-indigo-950">
-                  Plantilles ràpides (1 clic)
-                </span>
-                <span className="text-[10.5px] text-indigo-800/80">
-                  Configura totes les caselles de cop
-                </span>
-              </div>
-              <div className="grid grid-cols-2 gap-1.5">
-                {(
-                  [
-                    {
-                      id: 'clean-exam',
-                      label: 'Fitxa neta / Examen',
-                      sub: 'Enunciat + esquema + càlcul',
-                    },
-                    {
-                      id: 'guided-polya',
-                      label: 'Fitxa guiada (Pólya)',
-                      sub: 'Passos, pista i autoavaluació',
-                    },
-                    {
-                      id: 'station-corner',
-                      label: 'Racó autònom',
-                      sub: 'Cartell + targetes bastida',
-                    },
-                    {
-                      id: 'early-primary',
-                      label: 'Cicle Inicial (1r–2n)',
-                      sub: 'Lletra de pal gran i obert',
-                    },
-                  ] as const
-                ).map((preset) => (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    onClick={() => applyWorksheetPreset(preset.id)}
-                    className="rounded-lg border border-indigo-200/80 bg-white px-2.5 py-2 text-left transition-colors hover:border-indigo-500 hover:bg-indigo-50/60"
-                  >
-                    <div className="text-[11.5px] font-semibold text-slate-900">
-                      {preset.label}
-                    </div>
-                    <div className="text-[10px] text-slate-500">{preset.sub}</div>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <label className="block text-xs font-semibold text-slate-700">
-              Text de capçalera de la fitxa
-              <input
-                type="text"
-                value={worksheetOptions.eventLabel}
-                onChange={(e) =>
-                  onChangeWorksheetOptions({
-                    ...worksheetOptions,
-                    eventLabel: e.target.value,
-                  })
-                }
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-600 focus:outline-none"
-              />
-            </label>
-
-            {/* School Logo Uploader for Worksheet Header */}
-            <div className="rounded-xl border border-slate-200 bg-white p-3 space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-slate-800">
-                  Logo de l’escola a la capçalera
-                </span>
-                {worksheetOptions.schoolLogoDataUrl && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onChangeWorksheetOptions({
-                        ...worksheetOptions,
-                        schoolLogoDataUrl: '',
-                      })
-                    }
-                    className="text-[11px] font-medium text-slate-500 hover:text-orange-700 hover:underline"
-                  >
-                    Treure logo
-                  </button>
-                )}
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                {worksheetOptions.schoolLogoDataUrl ? (
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <img
-                      src={worksheetOptions.schoolLogoDataUrl}
-                      alt="Previsualització del logo de l’escola"
-                      className="h-10 max-w-[96px] rounded border border-slate-200 bg-slate-50 p-1 object-contain"
-                    />
-                    <span className="truncate text-[11px] text-slate-600">
-                      Visible a les fitxes i al dossier PDF
-                    </span>
-                  </div>
-                ) : (
-                  <span className="text-[11px] text-slate-500">
-                    PNG, JPG, WebP o SVG (es redimensiona automàticament)
+              {/* ESSENTIAL BLOCK 1: 1-Click A4 Worksheet Presets */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-display text-xs font-bold text-[#1F2429]">
+                    1. Plantilles ràpides (1 clic)
                   </span>
-                )}
-                <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-indigo-200 bg-indigo-50/70 px-2.5 py-1.5 text-[11px] font-semibold text-indigo-800 transition-colors hover:bg-indigo-100/70">
-                  <ImagePlus className="h-3.5 w-3.5 shrink-0" />
-                  <span>{worksheetOptions.schoolLogoDataUrl ? 'Canviar' : 'Afegir logo'}</span>
-                  <input
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                    className="sr-only"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      e.target.value = '';
-                      if (!file) return;
-                      const reader = new FileReader();
-                      reader.onload = () => {
-                        const rawUrl = typeof reader.result === 'string' ? reader.result : '';
-                        if (!rawUrl) return;
-                        const img = new Image();
-                        img.onload = () => {
-                          try {
-                            const maxW = 360;
-                            const maxH = 160;
-                            const ratio = Math.min(1, maxW / img.width, maxH / img.height);
-                            const w = Math.max(1, Math.round(img.width * ratio));
-                            const h = Math.max(1, Math.round(img.height * ratio));
-                            const canvas = document.createElement('canvas');
-                            canvas.width = w;
-                            canvas.height = h;
-                            const ctx = canvas.getContext('2d');
-                            if (ctx) {
-                              ctx.drawImage(img, 0, 0, w, h);
-                              const optimized = canvas.toDataURL('image/png');
-                              onChangeWorksheetOptions({
-                                ...worksheetOptions,
-                                schoolLogoDataUrl: optimized,
-                              });
-                              return;
-                            }
-                          } catch {
-                            // Fallback to original data URL below
-                          }
-                          onChangeWorksheetOptions({
-                            ...worksheetOptions,
-                            schoolLogoDataUrl: rawUrl,
-                          });
-                        };
-                        img.onerror = () => {
-                          onChangeWorksheetOptions({
-                            ...worksheetOptions,
-                            schoolLogoDataUrl: rawUrl,
-                          });
-                        };
-                        img.src = rawUrl;
-                      };
-                      reader.readAsDataURL(file);
-                    }}
-                  />
-                </label>
-              </div>
-            </div>
-
-            {/* Collapsible School Name, Date, Instructions & Concept Intro */}
-            <div className="rounded-xl border border-slate-200 bg-slate-50/50 overflow-hidden">
-              <button
-                type="button"
-                onClick={() => setShowHeaderStyleDrawer((v) => !v)}
-                className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left transition-colors hover:bg-slate-100/70"
-              >
-                <span className="text-xs font-semibold text-slate-800">
-                  Dades del centre, data i instruccions
-                </span>
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-indigo-700">
-                  <span className="max-w-[140px] truncate">
-                    {worksheetOptions.schoolName?.trim() || 'Opcional'}
+                  <span className="text-[10.5px] text-stone-500">
+                    Configura la fitxa de cop
                   </span>
-                  {showHeaderStyleDrawer ? (
-                    <ChevronUp className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                  ) : (
-                    <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                  )}
-                </span>
-              </button>
-
-              {showHeaderStyleDrawer && (
-                <div className="space-y-3 border-t border-slate-200 bg-white p-3.5">
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
-                    <label className="sm:col-span-7 block text-[11px] font-medium text-slate-700">
-                      Nom de l’escola o centre
-                      <input
-                        type="text"
-                        value={worksheetOptions.schoolName ?? ''}
-                        onChange={(e) =>
-                          onChangeWorksheetOptions({
-                            ...worksheetOptions,
-                            schoolName: e.target.value,
-                          })
-                        }
-                        placeholder="Ex: Escola Els Til·lers"
-                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none"
-                      />
-                    </label>
-
-                    <label className="sm:col-span-5 block text-[11px] font-medium text-slate-700">
-                      <span className="flex items-center justify-between gap-1">
-                        <span>Data</span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onChangeWorksheetOptions({
-                              ...worksheetOptions,
-                              activityDate: new Date().toLocaleDateString('ca-ES'),
-                            })
-                          }
-                          className="font-semibold text-indigo-700 hover:underline whitespace-nowrap"
-                        >
-                          Avui
-                        </button>
-                      </span>
-                      <input
-                        type="text"
-                        value={worksheetOptions.activityDate ?? ''}
-                        onChange={(e) =>
-                          onChangeWorksheetOptions({
-                            ...worksheetOptions,
-                            activityDate: e.target.value,
-                          })
-                        }
-                        placeholder="Ex: 24/11/2026"
-                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none"
-                      />
-                    </label>
-                  </div>
-
-                  <label className="block text-[11px] font-medium text-slate-700">
-                    Instruccions per a l’alumnat
-                    <textarea
-                      rows={2}
-                      value={worksheetOptions.studentInstructions ?? ''}
-                      onChange={(e) =>
-                        onChangeWorksheetOptions({
-                          ...worksheetOptions,
-                          studentInstructions: e.target.value,
-                        })
-                      }
-                      placeholder="Ex: Treballeu en parelles i expliqueu tots els passos."
-                      className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs leading-snug text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none"
-                    />
-                  </label>
-
-                  <div className="space-y-1.5 border-t border-slate-100 pt-2.5">
-                    <div className="flex items-center justify-between gap-2 text-[11px]">
-                      <span className="font-semibold text-slate-700">
-                        Introducció conceptual (opcional)
-                      </span>
-                      {(worksheetOptions.conceptIntroTitle || worksheetOptions.conceptIntroText) && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onChangeWorksheetOptions({
-                              ...worksheetOptions,
-                              conceptIntroTitle: '',
-                              conceptIntroText: '',
-                            })
-                          }
-                          className="font-medium text-slate-500 hover:text-orange-700 hover:underline whitespace-nowrap"
-                        >
-                          Treure
-                        </button>
-                      )}
-                    </div>
-                    <input
-                      type="text"
-                      value={worksheetOptions.conceptIntroTitle ?? ''}
-                      onChange={(e) =>
-                        onChangeWorksheetOptions({
-                          ...worksheetOptions,
-                          conceptIntroTitle: e.target.value,
-                        })
-                      }
-                      placeholder="Títol introductori..."
-                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none"
-                    />
-                    <textarea
-                      rows={2}
-                      value={worksheetOptions.conceptIntroText ?? ''}
-                      onChange={(e) =>
-                        onChangeWorksheetOptions({
-                          ...worksheetOptions,
-                          conceptIntroText: e.target.value,
-                        })
-                      }
-                      placeholder="Explicació breu per a l’alumnat (també la pots generar a Recursos → Guia d’Estratègies)..."
-                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs leading-snug text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none"
-                    />
-                  </div>
                 </div>
-              )}
-            </div>
-
-            {/* Exportable / Importable School Profile (#10) */}
-            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-slate-800">
-                  Perfil del centre (compartir amb el claustre)
-                </span>
-              </div>
-              <p className="text-[10.5px] leading-snug text-slate-600">
-                Desa en un arxiu `.json` el nom i logotip de l’escola, la tipografia i el preset de fitxa perquè qualsevol mestre del centre l’importi en 1 clic.
-              </p>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    exportSchoolProfileJson(worksheetOptions);
-                    showToast('Perfil del centre exportat (.json) llest per compartir amb el claustre.');
-                  }}
-                  className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 transition-colors hover:border-indigo-400 hover:bg-indigo-50/60 hover:text-indigo-900"
-                >
-                  <Download className="h-3.5 w-3.5 text-indigo-700" />
-                  <span>Exportar perfil (.json)</span>
-                </button>
-                <label className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-indigo-200 bg-indigo-50/70 px-2.5 py-1.5 text-[11px] font-semibold text-indigo-900 transition-colors hover:bg-indigo-100/70">
-                  <Upload className="h-3.5 w-3.5 text-indigo-700" />
-                  <span>Importar perfil</span>
-                  <input
-                    type="file"
-                    accept=".json,application/json"
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      e.target.value = '';
-                      if (!file) return;
-                      const reader = new FileReader();
-                      reader.onload = () => {
-                        const res = parseSchoolProfileJson(
-                          String(reader.result ?? ''),
-                          worksheetOptions,
-                        );
-                        if (res) {
-                          onChangeWorksheetOptions(res.options);
-                          showToast(`Perfil del centre «${res.schoolName}» aplicat correctament!`);
-                        } else {
-                          showToast('El fitxer seleccionat no és un perfil de centre vàlid.');
-                        }
-                      };
-                      reader.readAsText(file);
-                    }}
-                  />
-                </label>
-              </div>
-            </div>
-
-            {/* Age-Adaptive Typography & Dossier Reading Accessibility */}
-            {(() => {
-              const previewLevel =
-                effectivePreviewScope === 'dossier' && selectedDossierChallenges[0]
-                  ? selectedDossierChallenges[0].level
-                  : effectivePreviewScope === 'batch' && batchChallenges[0]
-                    ? batchChallenges[0].level
-                    : challenge?.level ?? draftLevel;
-              const resolvedTypo = getEffectiveWorksheetTypography(
-                previewLevel,
-                worksheetOptions.fontFamily ?? 'auto',
-                worksheetOptions.fontSize ?? 'auto',
-              );
-              const activeScopeSummary =
-                effectivePreviewScope === 'dossier' && activePreviewDossier
-                  ? `S’aplica a tot el dossier «${activePreviewDossier.name}» (${selectedDossierChallenges.length} reptes) abans d’exportar.`
-                  : effectivePreviewScope === 'batch' && batchChallenges.length > 0
-                    ? `S’aplica a tota la selecció (${batchChallenges.length} reptes) abans d’exportar el PDF.`
-                    : 'S’aplica a la fitxa actual i a tot el dossier quan exportis el PDF.';
-              return (
-                <div className="space-y-3 rounded-xl border border-indigo-200/80 bg-indigo-50/35 p-3.5">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="text-xs font-semibold text-indigo-950">
-                      Tipografia i mida de la fitxa A4
-                    </span>
-                    <span className="text-[11px] font-medium text-indigo-800">
-                      {resolvedTypo.familyLabel} · {resolvedTypo.sizeLabel}
-                    </span>
-                  </div>
-
-                  <div>
-                    <span className="block text-[11px] font-semibold text-slate-700">
-                      Tipus de lletra
-                    </span>
-                    <div className="mt-1.5 grid grid-cols-2 gap-1 rounded-lg border border-indigo-100 bg-white/90 p-1">
-                      {(
-                        [
-                          {id: 'impremta', label: 'Impremta', sampleClass: 'worksheet-font-impremta'},
-                          {id: 'lligada', label: 'Lligada', sampleClass: 'worksheet-font-lligada'},
-                          {id: 'pal', label: 'De pal', sampleClass: 'worksheet-font-pal'},
-                          {id: 'auto', label: 'Auto (edat)', sampleClass: ''},
-                        ] as {id: WorksheetFontFamily; label: string; sampleClass: string}[]
-                      ).map((ff) => (
-                        <button
-                          key={ff.id}
-                          type="button"
-                          onClick={() =>
-                            onChangeWorksheetOptions({...worksheetOptions, fontFamily: ff.id})
-                          }
-                          className={`whitespace-nowrap rounded-md px-2 py-1.5 text-xs font-semibold transition-colors ${ff.sampleClass} ${
-                            (worksheetOptions.fontFamily ?? 'auto') === ff.id
-                              ? 'bg-indigo-700 text-white shadow-2xs'
-                              : 'text-slate-700 hover:bg-indigo-50 hover:text-indigo-950'
-                          }`}
-                        >
-                          {ff.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
-                    <span className="block text-[11px] font-semibold text-slate-700">
-                      Mida de lletra
-                    </span>
-                    <div className="mt-1.5 grid grid-cols-2 gap-1 rounded-lg border border-indigo-100 bg-white/90 p-1">
-                      {(
-                        [
-                          {id: 'petit', label: 'Petit'},
-                          {id: 'mitja', label: 'Mitjà'},
-                          {id: 'gran', label: 'Gran'},
-                          {id: 'auto', label: 'Auto (edat)'},
-                        ] as {id: WorksheetFontSize; label: string}[]
-                      ).map((fs) => (
-                        <button
-                          key={fs.id}
-                          type="button"
-                          onClick={() =>
-                            onChangeWorksheetOptions({...worksheetOptions, fontSize: fs.id})
-                          }
-                          className={`whitespace-nowrap rounded-md px-2 py-1.5 text-xs font-semibold transition-colors ${
-                            (worksheetOptions.fontSize ?? 'auto') === fs.id
-                              ? 'bg-indigo-700 text-white shadow-2xs'
-                              : 'text-slate-700 hover:bg-indigo-50 hover:text-indigo-950'
-                          }`}
-                        >
-                          {fs.label}
-                        </button>
-                      ))}
-                    </div>
-                    <p className="mt-1.5 text-[10.5px] leading-snug text-indigo-950/75">
-                      {activeScopeSummary}
-                    </p>
-                  </div>
-                </div>
-              );
-            })()}
-
-            <div>
-              <span className="block text-xs font-semibold text-slate-700">
-                Estil visual de la fitxa
-              </span>
-              <div className="mt-1.5 grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1">
-                {(
-                  [
-                    {id: 'minimalist', label: 'Minimalista'},
-                    {id: 'graphic-icons', label: 'Amb icones'},
-                    {id: 'expanded-writing', label: 'Més espai'},
-                  ] as {id: WorksheetVisualStyle; label: string}[]
-                ).map((vs) => (
-                  <button
-                    key={vs.id}
-                    type="button"
-                    onClick={() =>
-                      onChangeWorksheetOptions({...worksheetOptions, visualStyle: vs.id})
-                    }
-                    className={`whitespace-nowrap rounded-md px-1.5 py-1.5 text-[11px] font-semibold transition-colors ${
-                      (worksheetOptions.visualStyle ?? 'graphic-icons') === vs.id
-                        ? 'bg-white text-indigo-800 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    {vs.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <span className="block text-xs font-semibold text-slate-700">
-                Fons de l’espai de resolució
-              </span>
-              <div className="mt-1.5 grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1">
-                {(
-                  [
-                    {id: 'square-grid', label: 'Quadrícula'},
-                    {id: 'lined', label: 'Pautat'},
-                    {id: 'blank', label: 'En blanc'},
-                  ] as {id: GridStyle; label: string}[]
-                ).map((gs) => (
-                  <button
-                    key={gs.id}
-                    type="button"
-                    onClick={() =>
-                      onChangeWorksheetOptions({...worksheetOptions, gridStyle: gs.id})
-                    }
-                    className={`whitespace-nowrap rounded-md px-1.5 py-1.5 text-[11px] font-semibold transition-colors ${
-                      worksheetOptions.gridStyle === gs.id
-                        ? 'bg-white text-indigo-800 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    {gs.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Group 1: Student Worksheet Content + Mode Cicle Inicial */}
-            {(() => {
-              const activePreviewList: Challenge[] =
-                effectivePreviewScope === 'dossier'
-                  ? selectedDossierChallenges
-                  : effectivePreviewScope === 'batch'
-                    ? batchChallenges
-                    : challenge
-                      ? [challenge]
-                      : [];
-              const previewLevels =
-                activePreviewList.length > 0
-                  ? activePreviewList.map((c) => c.level)
-                  : [draftLevel];
-              const ciActiveCount = previewLevels.filter((lvl) =>
-                isEarlyPrimaryCleanModeActive(lvl, worksheetOptions),
-              ).length;
-              const allInCiCleanMode =
-                previewLevels.length > 0 && ciActiveCount === previewLevels.length;
-              const someInCiCleanMode = ciActiveCount > 0;
-              const earlyMode: EarlyPrimaryMode = worksheetOptions.earlyPrimaryMode ?? 'auto';
-
-              const scaffoldingEffective = isScaffoldingCardsEffective(
-                activePreviewList.length > 0
-                  ? activePreviewList
-                  : [
+                <div className="grid grid-cols-2 gap-2">
+                  {(
+                    [
                       {
-                        level: draftLevel,
-                        id: 'preview-placeholder',
-                        code: 'REPTE 01',
-                        title: '',
-                        strategyId: activeStrategyId,
-                        secondaryStrategyIds: [],
-                        topicId: activeTopicId,
-                        statement: '',
-                        hint: '',
-                        startingQuestions: [],
-                        solutionSteps: [],
-                        finalAnswer: '',
-                        diagram: {type: 'none'},
-                        qualityChecks: {
-                          clearQuestion: true,
-                          allDataPresent: true,
-                          invitesThinking: true,
-                          verifiable: true,
-                        },
-                        updatedAt: '',
+                        id: 'clean-exam',
+                        label: 'Fitxa neta / Examen',
+                        sub: 'Enunciat + esquema + càlcul',
+                        dot: 'bg-sky-500',
+                        hover: 'hover:border-sky-400 hover:bg-sky-50/45',
                       },
-                    ],
-                worksheetOptions,
-              );
-              const scaffoldingPagesCount =
-                activePreviewList.length > 0
-                  ? countScaffoldingPages(activePreviewList, worksheetOptions)
-                  : scaffoldingEffective &&
-                      (worksheetOptions.scaffoldingCardHints !== false ||
-                        worksheetOptions.scaffoldingCardLowHigh !== false)
-                    ? 1
-                    : 0;
-
-              const coreStudentToggles = [
-                {key: 'showHeaderFields', label: 'Camps de Nom / Centre / Curs'},
-                {key: 'easyReadingHighlight', label: 'Mode Lectura Fàcil (ressaltar dades i pregunta)'},
-                {key: 'showDiagram', label: 'Esquema o diagrama visual'},
-                {key: 'showManipulatives', label: 'Materials manipulatius suggerits (només a la fitxa)'},
-              ] as const;
-
-              const scaffoldedInlineToggles = [
-                {key: 'showDifficultyBadge', label: 'Mostrar nivell de dificultat (1–5)'},
-                {key: 'showHint', label: '1a pista d’estratègia (dins la fitxa)'},
-                {key: 'showHintLevel2', label: '2a pista quasi resolutiva (dins la fitxa)'},
-                {key: 'showGuidingQuestions', label: 'Preguntes «Per començar» i Porta baixa'},
-                {key: 'showPolyaSteps', label: 'Passos guiats (Comprenem, Planifiquem...)'},
-                {key: 'showHighCeiling', label: 'Sostre alt («Vols anar més enllà? / I si...?»)'},
-                {key: 'showMetacognition', label: 'Autoavaluació metacognitiva i «Una altra manera»'},
-              ] as const;
-
-              return (
-                <>
-                  <div className="space-y-2 border-t border-slate-200 pt-3">
-                    <div>
-                      <span className="block text-xs font-semibold text-slate-800">
-                        1. Què s’inclou a la fitxa de l’alumnat
-                      </span>
-                      <p className="text-[10.5px] text-slate-500">
-                        Elements visibles al full de treball que reben els infants.
-                      </p>
-                    </div>
-
-                    {/* Mode Cicle Inicial (1r–2n Clean Open Workspace) */}
-                    <div className="space-y-2 rounded-xl border border-teal-200/80 bg-teal-50/35 p-3">
-                      <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <span className="text-xs font-semibold text-teal-950">
-                          Mode Cicle Inicial (gran espai obert)
-                        </span>
-                        <span className="text-[10.5px] font-semibold text-teal-800">
-                          {allInCiCleanMode
-                            ? 'Actiu a la fitxa'
-                            : someInCiCleanMode
-                              ? `Actiu en ${ciActiveCount}/${previewLevels.length} reptes`
-                              : 'Fitxa estàndard'}
+                      {
+                        id: 'guided-polya',
+                        label: 'Fitxa guiada (Pólya)',
+                        sub: 'Passos, pista i autoavaluació',
+                        dot: 'bg-teal-500',
+                        hover: 'hover:border-teal-400 hover:bg-teal-50/45',
+                      },
+                      {
+                        id: 'station-corner',
+                        label: 'Racó autònom',
+                        sub: 'Cartell + targetes bastida',
+                        dot: 'bg-orange-500',
+                        hover: 'hover:border-orange-400 hover:bg-orange-50/45',
+                      },
+                      {
+                        id: 'early-primary',
+                        label: 'Cicle Inicial (1r–2n)',
+                        sub: 'Lletra de pal gran i obert',
+                        dot: 'bg-amber-500',
+                        hover: 'hover:border-amber-400 hover:bg-amber-50/50',
+                      },
+                    ] as const
+                  ).map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => applyWorksheetPreset(preset.id)}
+                      className={`rounded-2xl border border-[#E2D9C8] bg-[#FAF7F0]/70 p-3 text-left transition-all ${preset.hover}`}
+                    >
+                      <div className="flex items-center gap-1.5">
+                        <span className={`h-2 w-2 shrink-0 rounded-full ${preset.dot}`} />
+                        <span className="font-display text-xs font-bold text-[#1F2429]">
+                          {preset.label}
                         </span>
                       </div>
-                      <div className="grid grid-cols-3 gap-1 rounded-lg border border-teal-100 bg-white/90 p-1">
+                      <div className="mt-1 text-[10.5px] leading-snug text-stone-600">
+                        {preset.sub}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* ESSENTIAL BLOCK 2: Typography & Paper Grid */}
+              {(() => {
+                const previewLevel =
+                  effectivePreviewScope === 'dossier' && selectedDossierChallenges[0]
+                    ? selectedDossierChallenges[0].level
+                    : effectivePreviewScope === 'batch' && batchChallenges[0]
+                      ? batchChallenges[0].level
+                      : challenge?.level ?? draftLevel;
+                const resolvedTypo = getEffectiveWorksheetTypography(
+                  previewLevel,
+                  worksheetOptions.fontFamily ?? 'auto',
+                  worksheetOptions.fontSize ?? 'auto',
+                );
+                return (
+                  <div className="space-y-3 rounded-2xl border border-[#E7E0D3] bg-[#FAF6EE] p-3.5">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <span className="font-display text-xs font-bold text-[#1F2429]">
+                        2. Lletra i pauta del full
+                      </span>
+                      <span className="text-[11px] font-semibold text-teal-800">
+                        {resolvedTypo.familyLabel} · {resolvedTypo.sizeLabel}
+                      </span>
+                    </div>
+
+                    <div>
+                      <span className="block text-[11px] font-semibold text-stone-700">
+                        Tipus de lletra
+                      </span>
+                      <div className="mt-1 grid grid-cols-2 gap-1 rounded-xl border border-[#E2D9C8] bg-white p-1">
                         {(
                           [
-                            {id: 'auto', label: 'Auto (1r–2n)'},
-                            {id: 'on', label: 'Actiu'},
-                            {id: 'off', label: 'Desactivat'},
-                          ] as {id: EarlyPrimaryMode; label: string}[]
-                        ).map((opt) => (
+                            {id: 'impremta', label: 'Impremta', sampleClass: 'worksheet-font-impremta'},
+                            {id: 'lligada', label: 'Lligada', sampleClass: 'worksheet-font-lligada'},
+                            {id: 'pal', label: 'De pal', sampleClass: 'worksheet-font-pal'},
+                            {id: 'auto', label: 'Auto (edat)', sampleClass: ''},
+                          ] as {id: WorksheetFontFamily; label: string; sampleClass: string}[]
+                        ).map((ff) => (
                           <button
-                            key={opt.id}
+                            key={ff.id}
+                            type="button"
+                            onClick={() =>
+                              onChangeWorksheetOptions({...worksheetOptions, fontFamily: ff.id})
+                            }
+                            className={`whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-semibold transition-colors ${ff.sampleClass} ${
+                              (worksheetOptions.fontFamily ?? 'auto') === ff.id
+                                ? 'bg-teal-700 text-white shadow-2xs'
+                                : 'text-stone-700 hover:bg-[#FAF7F0] hover:text-[#1F2429]'
+                            }`}
+                          >
+                            {ff.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <span className="block text-[11px] font-semibold text-stone-700">
+                        Mida de lletra
+                      </span>
+                      <div className="mt-1 grid grid-cols-4 gap-1 rounded-xl border border-[#E2D9C8] bg-white p-1">
+                        {(
+                          [
+                            {id: 'petit', label: 'Petit'},
+                            {id: 'mitja', label: 'Mitjà'},
+                            {id: 'gran', label: 'Gran'},
+                            {id: 'auto', label: 'Auto'},
+                          ] as {id: WorksheetFontSize; label: string}[]
+                        ).map((fs) => (
+                          <button
+                            key={fs.id}
+                            type="button"
+                            onClick={() =>
+                              onChangeWorksheetOptions({...worksheetOptions, fontSize: fs.id})
+                            }
+                            className={`whitespace-nowrap rounded-lg px-1.5 py-1.5 text-[11.5px] font-semibold transition-colors ${
+                              (worksheetOptions.fontSize ?? 'auto') === fs.id
+                                ? 'bg-teal-700 text-white shadow-2xs'
+                                : 'text-stone-700 hover:bg-[#FAF7F0] hover:text-[#1F2429]'
+                            }`}
+                          >
+                            {fs.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <span className="block text-[11px] font-semibold text-stone-700">
+                        Fons de l’espai de resolució
+                      </span>
+                      <div className="mt-1 grid grid-cols-3 gap-1 rounded-xl border border-[#E2D9C8] bg-white p-1">
+                        {(
+                          [
+                            {id: 'square-grid', label: 'Quadrícula'},
+                            {id: 'lined', label: 'Pautat'},
+                            {id: 'blank', label: 'En blanc'},
+                          ] as {id: GridStyle; label: string}[]
+                        ).map((gs) => (
+                          <button
+                            key={gs.id}
+                            type="button"
+                            onClick={() =>
+                              onChangeWorksheetOptions({...worksheetOptions, gridStyle: gs.id})
+                            }
+                            className={`whitespace-nowrap rounded-lg px-1.5 py-1.5 text-[11px] font-semibold transition-colors ${
+                              worksheetOptions.gridStyle === gs.id
+                                ? 'bg-teal-700 text-white shadow-2xs'
+                                : 'text-stone-600 hover:bg-[#FAF7F0] hover:text-[#1F2429]'
+                            }`}
+                          >
+                            {gs.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {/* ESSENTIAL BLOCK 3: Teacher Solution Key */}
+              <div className="space-y-2 rounded-2xl border border-teal-200/80 bg-teal-50/40 p-3.5">
+                <span className="block font-display text-xs font-bold text-teal-950">
+                  3. Solucionari per al docent
+                </span>
+                <label className="flex cursor-pointer items-center justify-between rounded-xl border border-teal-200/75 bg-white px-3 py-2 text-xs text-stone-800 hover:bg-teal-50/40">
+                  <span>Inclou solucionari al final del PDF</span>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(
+                      worksheetOptions.includeTeacherSolution || worksheetOptions.teacherSolutionOnly,
+                    )}
+                    onChange={(e) =>
+                      onChangeWorksheetOptions({
+                        ...worksheetOptions,
+                        includeTeacherSolution: e.target.checked,
+                        teacherSolutionOnly: e.target.checked
+                          ? worksheetOptions.teacherSolutionOnly
+                          : false,
+                      })
+                    }
+                    className="h-4 w-4 accent-teal-700"
+                  />
+                </label>
+                <label className="flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-orange-200/90 bg-orange-50/60 px-3 py-2 text-xs font-medium text-orange-950 hover:bg-orange-50">
+                  <span>Imprimir només el document docent</span>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(worksheetOptions.teacherSolutionOnly)}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      onChangeWorksheetOptions({
+                        ...worksheetOptions,
+                        teacherSolutionOnly: checked,
+                        includeTeacherSolution: checked
+                          ? true
+                          : worksheetOptions.includeTeacherSolution,
+                      });
+                    }}
+                    className="h-4 w-4 shrink-0 accent-orange-600"
+                  />
+                </label>
+              </div>
+
+              {/* PROGRESSIVE DISCLOSURE FOLD 1: Capçalera, escola, logo i perfil del centre */}
+              <div className="rounded-2xl border border-[#E7E0D3] bg-[#FAF7F0]/70 overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setShowHeaderStyleDrawer((v) => !v)}
+                  aria-expanded={advancedMode || showHeaderStyleDrawer}
+                  className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left transition-colors hover:bg-[#F3EDE2]/70"
+                >
+                  <div className="min-w-0">
+                    <div className="font-display text-xs font-bold text-[#1F2429]">
+                      Capçalera, dades de l’escola i logo
+                    </div>
+                    <p className="truncate text-[10.5px] text-stone-500">
+                      {worksheetOptions.schoolName?.trim()
+                        ? `${worksheetOptions.schoolName}${worksheetOptions.schoolLogoDataUrl ? ' · amb logo' : ''}`
+                        : 'Nom del centre, logo, data, instruccions i perfil .json'}
+                    </p>
+                  </div>
+                  {!advancedMode && (
+                    <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-stone-600">
+                      <span>{showHeaderStyleDrawer ? 'Plegar' : 'Obrir'}</span>
+                      {showHeaderStyleDrawer ? (
+                        <ChevronUp className="h-3.5 w-3.5 text-stone-400" />
+                      ) : (
+                        <ChevronDown className="h-3.5 w-3.5 text-stone-400" />
+                      )}
+                    </span>
+                  )}
+                </button>
+
+                {(advancedMode || showHeaderStyleDrawer) && (
+                  <div className="space-y-3 border-t border-[#E7E0D3] bg-white p-3.5">
+                    <label className="block text-[11px] font-semibold text-stone-700">
+                      Text de capçalera de la fitxa
+                      <input
+                        type="text"
+                        value={worksheetOptions.eventLabel}
+                        onChange={(e) =>
+                          onChangeWorksheetOptions({
+                            ...worksheetOptions,
+                            eventLabel: e.target.value,
+                          })
+                        }
+                        className="mt-1 w-full rounded-xl border border-[#DDD4C5] bg-white px-3 py-2 text-xs text-[#1F2429] focus:border-teal-600 focus:outline-none"
+                      />
+                    </label>
+
+                    {/* School Logo Uploader */}
+                    <div className="rounded-xl border border-[#E7E0D3] bg-[#FAF7F0]/60 p-3 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-semibold text-stone-800">
+                          Logo de l’escola a la capçalera
+                        </span>
+                        {worksheetOptions.schoolLogoDataUrl && (
+                          <button
                             type="button"
                             onClick={() =>
                               onChangeWorksheetOptions({
                                 ...worksheetOptions,
-                                earlyPrimaryMode: opt.id,
+                                schoolLogoDataUrl: '',
                               })
                             }
-                            className={`whitespace-nowrap rounded-md px-2 py-1.5 text-[11px] font-semibold transition-colors ${
-                              earlyMode === opt.id
-                                ? 'bg-teal-700 text-white shadow-2xs'
-                                : 'text-slate-700 hover:bg-teal-50 hover:text-teal-950'
-                            }`}
+                            className="text-[11px] font-medium text-stone-500 hover:text-orange-700 hover:underline"
                           >
-                            {opt.label}
+                            Treure logo
                           </button>
-                        ))}
+                        )}
                       </div>
-                      <p className="text-[10.5px] leading-snug text-teal-950/75">
-                        A 1r i 2n elimina les ajudes incrustades i les caixes de Polya per oferir un gran llenç obert (dibuix i càlculs) + caixa de resposta clara.
-                      </p>
+                      <div className="flex items-center justify-between gap-3">
+                        {worksheetOptions.schoolLogoDataUrl ? (
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <img
+                              src={worksheetOptions.schoolLogoDataUrl}
+                              alt="Previsualització del logo de l’escola"
+                              className="h-10 max-w-[96px] rounded border border-[#E2D9C8] bg-white p-1 object-contain"
+                            />
+                            <span className="truncate text-[11px] text-stone-600">
+                              Visible a les fitxes i al PDF
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="text-[11px] text-stone-500">
+                            PNG, JPG, WebP o SVG
+                          </span>
+                        )}
+                        <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border border-teal-200 bg-teal-50/75 px-2.5 py-1.5 text-[11px] font-semibold text-teal-900 transition-colors hover:bg-teal-100/75">
+                          <ImagePlus className="h-3.5 w-3.5 shrink-0 text-teal-700" />
+                          <span>{worksheetOptions.schoolLogoDataUrl ? 'Canviar' : 'Afegir logo'}</span>
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                            className="sr-only"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              e.target.value = '';
+                              if (!file) return;
+                              const reader = new FileReader();
+                              reader.onload = () => {
+                                const rawUrl = typeof reader.result === 'string' ? reader.result : '';
+                                if (!rawUrl) return;
+                                const img = new Image();
+                                img.onload = () => {
+                                  try {
+                                    const maxW = 360;
+                                    const maxH = 160;
+                                    const ratio = Math.min(1, maxW / img.width, maxH / img.height);
+                                    const w = Math.max(1, Math.round(img.width * ratio));
+                                    const h = Math.max(1, Math.round(img.height * ratio));
+                                    const canvas = document.createElement('canvas');
+                                    canvas.width = w;
+                                    canvas.height = h;
+                                    const ctx = canvas.getContext('2d');
+                                    if (ctx) {
+                                      ctx.drawImage(img, 0, 0, w, h);
+                                      const optimized = canvas.toDataURL('image/png');
+                                      onChangeWorksheetOptions({
+                                        ...worksheetOptions,
+                                        schoolLogoDataUrl: optimized,
+                                      });
+                                      return;
+                                    }
+                                  } catch {
+                                    // Fallback to original data URL below
+                                  }
+                                  onChangeWorksheetOptions({
+                                    ...worksheetOptions,
+                                    schoolLogoDataUrl: rawUrl,
+                                  });
+                                };
+                                img.onerror = () => {
+                                  onChangeWorksheetOptions({
+                                    ...worksheetOptions,
+                                    schoolLogoDataUrl: rawUrl,
+                                  });
+                                };
+                                img.src = rawUrl;
+                              };
+                              reader.readAsDataURL(file);
+                            }}
+                          />
+                        </label>
+                      </div>
                     </div>
 
-                    {coreStudentToggles.map((toggle) => (
-                      <label
-                        key={toggle.key}
-                        className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-700 hover:bg-slate-50"
-                      >
-                        <span>{toggle.label}</span>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+                      <label className="sm:col-span-7 block text-[11px] font-medium text-stone-700">
+                        Nom de l’escola o centre
                         <input
-                          type="checkbox"
-                          checked={Boolean(worksheetOptions[toggle.key])}
+                          type="text"
+                          value={worksheetOptions.schoolName ?? ''}
                           onChange={(e) =>
                             onChangeWorksheetOptions({
                               ...worksheetOptions,
-                              [toggle.key]: e.target.checked,
+                              schoolName: e.target.value,
                             })
                           }
-                          className="h-4 w-4 accent-indigo-700"
+                          placeholder="Ex: Escola Els Til·lers"
+                          className="mt-1 w-full rounded-xl border border-[#DDD4C5] bg-white px-2.5 py-1.5 text-xs text-[#1F2429] placeholder:text-stone-400 focus:border-teal-600 focus:outline-none"
                         />
                       </label>
-                    ))}
 
-                    {allInCiCleanMode && (
-                      <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[10.5px] leading-snug text-slate-600">
-                        Les ajudes següents s’amaguen automàticament a la fitxa en{' '}
-                        <strong className="font-semibold text-slate-800">Mode Cicle Inicial</strong>{' '}
-                        per guanyar espai de dibuix. Pots lliurar-les a part amb les targetes bastida annexes o desactivar el mode a dalt.
-                      </div>
-                    )}
-
-                    <div className={allInCiCleanMode ? 'space-y-2 opacity-60' : 'space-y-2'}>
-                      {scaffoldedInlineToggles.map((toggle) => (
-                        <label
-                          key={toggle.key}
-                          className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-700 hover:bg-slate-50"
-                        >
-                          <span>{toggle.label}</span>
-                          <input
-                            type="checkbox"
-                            checked={
-                              toggle.key === 'showDifficultyBadge'
-                                ? worksheetOptions[toggle.key] !== false
-                                : Boolean(worksheetOptions[toggle.key])
-                            }
-                            onChange={(e) =>
+                      <label className="sm:col-span-5 block text-[11px] font-medium text-stone-700">
+                        <span className="flex items-center justify-between gap-1">
+                          <span>Data</span>
+                          <button
+                            type="button"
+                            onClick={() =>
                               onChangeWorksheetOptions({
                                 ...worksheetOptions,
-                                [toggle.key]: e.target.checked,
+                                activityDate: new Date().toLocaleDateString('ca-ES'),
                               })
                             }
-                            className="h-4 w-4 accent-indigo-700"
+                            className="font-semibold text-teal-800 hover:underline whitespace-nowrap"
+                          >
+                            Avui
+                          </button>
+                        </span>
+                        <input
+                          type="text"
+                          value={worksheetOptions.activityDate ?? ''}
+                          onChange={(e) =>
+                            onChangeWorksheetOptions({
+                              ...worksheetOptions,
+                              activityDate: e.target.value,
+                            })
+                          }
+                          placeholder="Ex: 24/11/2026"
+                          className="mt-1 w-full rounded-xl border border-[#DDD4C5] bg-white px-2.5 py-1.5 text-xs text-[#1F2429] placeholder:text-stone-400 focus:border-teal-600 focus:outline-none"
+                        />
+                      </label>
+                    </div>
+
+                    <label className="block text-[11px] font-medium text-stone-700">
+                      Instruccions per a l’alumnat
+                      <textarea
+                        rows={2}
+                        value={worksheetOptions.studentInstructions ?? ''}
+                        onChange={(e) =>
+                          onChangeWorksheetOptions({
+                            ...worksheetOptions,
+                            studentInstructions: e.target.value,
+                          })
+                        }
+                        placeholder="Ex: Treballeu en parelles i expliqueu tots els passos."
+                        className="mt-1 w-full rounded-xl border border-[#DDD4C5] bg-white px-2.5 py-1.5 text-xs leading-snug text-[#1F2429] placeholder:text-stone-400 focus:border-teal-600 focus:outline-none"
+                      />
+                    </label>
+
+                    <div className="space-y-1.5 border-t border-[#EFE8DC] pt-2.5">
+                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                        <span className="font-semibold text-stone-700">
+                          Introducció conceptual (opcional)
+                        </span>
+                        {(worksheetOptions.conceptIntroTitle || worksheetOptions.conceptIntroText) && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onChangeWorksheetOptions({
+                                ...worksheetOptions,
+                                conceptIntroTitle: '',
+                                conceptIntroText: '',
+                              })
+                            }
+                            className="font-medium text-stone-500 hover:text-orange-700 hover:underline whitespace-nowrap"
+                          >
+                            Treure
+                          </button>
+                        )}
+                      </div>
+                      <input
+                        type="text"
+                        value={worksheetOptions.conceptIntroTitle ?? ''}
+                        onChange={(e) =>
+                          onChangeWorksheetOptions({
+                            ...worksheetOptions,
+                            conceptIntroTitle: e.target.value,
+                          })
+                        }
+                        placeholder="Títol introductori..."
+                        className="w-full rounded-xl border border-[#DDD4C5] bg-white px-2.5 py-1.5 text-xs text-[#1F2429] placeholder:text-stone-400 focus:border-teal-600 focus:outline-none"
+                      />
+                      <textarea
+                        rows={2}
+                        value={worksheetOptions.conceptIntroText ?? ''}
+                        onChange={(e) =>
+                          onChangeWorksheetOptions({
+                            ...worksheetOptions,
+                            conceptIntroText: e.target.value,
+                          })
+                        }
+                        placeholder="Explicació breu per a l’alumnat..."
+                        className="w-full rounded-xl border border-[#DDD4C5] bg-white px-2.5 py-1.5 text-xs leading-snug text-[#1F2429] placeholder:text-stone-400 focus:border-teal-600 focus:outline-none"
+                      />
+                    </div>
+
+                    {/* Exportable / Importable School Profile (#10) */}
+                    <div className="rounded-xl border border-[#E7E0D3] bg-[#FAF7F0]/70 p-3 space-y-2">
+                      <span className="block text-[11px] font-semibold text-stone-800">
+                        Perfil del centre (compartir amb el claustre)
+                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            exportSchoolProfileJson(worksheetOptions);
+                            showToast('Perfil del centre exportat (.json) llest per compartir amb el claustre.');
+                          }}
+                          className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#DDD4C5] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-stone-700 transition-colors hover:border-teal-400 hover:bg-teal-50/50"
+                        >
+                          <Download className="h-3.5 w-3.5 text-teal-700" />
+                          <span>Exportar (.json)</span>
+                        </button>
+                        <label className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-teal-200 bg-teal-50/75 px-2.5 py-1.5 text-[11px] font-semibold text-teal-900 transition-colors hover:bg-teal-100/75">
+                          <Upload className="h-3.5 w-3.5 text-teal-700" />
+                          <span>Importar perfil</span>
+                          <input
+                            type="file"
+                            accept=".json,application/json"
+                            className="hidden"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              e.target.value = '';
+                              if (!file) return;
+                              const reader = new FileReader();
+                              reader.onload = () => {
+                                const res = parseSchoolProfileJson(
+                                  String(reader.result ?? ''),
+                                  worksheetOptions,
+                                );
+                                if (res) {
+                                  onChangeWorksheetOptions(res.options);
+                                  showToast(`Perfil del centre «${res.schoolName}» aplicat correctament!`);
+                                } else {
+                                  showToast('El fitxer seleccionat no és un perfil de centre vàlid.');
+                                }
+                              };
+                              reader.readAsText(file);
+                            }}
                           />
                         </label>
-                      ))}
+                      </div>
                     </div>
                   </div>
+                )}
+              </div>
 
-                  {/* Group 2: Annex Cut-Out Scaffolding Cards (A4 2x2) */}
-                  <div className="space-y-2 rounded-xl border border-amber-200/85 bg-amber-50/35 p-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-950">
-                          <Scissors className="h-3.5 w-3.5 shrink-0 text-amber-700" />
-                          <span>2. Targetes annexes retallables (bastides)</span>
-                        </span>
-                        <p className="mt-0.5 text-[10.5px] leading-snug text-amber-950/75">
-                          Full A4 amb línies de tall (4 targetes per full) i la mateixa tipografia escolar, per repartir només a qui les necessiti.
+              {/* PROGRESSIVE DISCLOSURE FOLD 2: Ajustos detallats, ajudes i targetes retallables */}
+              {(() => {
+                const activePreviewList: Challenge[] =
+                  effectivePreviewScope === 'dossier'
+                    ? selectedDossierChallenges
+                    : effectivePreviewScope === 'batch'
+                      ? batchChallenges
+                      : challenge
+                        ? [challenge]
+                        : [];
+                const previewLevels =
+                  activePreviewList.length > 0
+                    ? activePreviewList.map((c) => c.level)
+                    : [draftLevel];
+                const ciActiveCount = previewLevels.filter((lvl) =>
+                  isEarlyPrimaryCleanModeActive(lvl, worksheetOptions),
+                ).length;
+                const allInCiCleanMode =
+                  previewLevels.length > 0 && ciActiveCount === previewLevels.length;
+                const someInCiCleanMode = ciActiveCount > 0;
+                const earlyMode: EarlyPrimaryMode = worksheetOptions.earlyPrimaryMode ?? 'auto';
+
+                const scaffoldingEffective = isScaffoldingCardsEffective(
+                  activePreviewList.length > 0
+                    ? activePreviewList
+                    : [
+                        {
+                          level: draftLevel,
+                          id: 'preview-placeholder',
+                          code: 'REPTE 01',
+                          title: '',
+                          strategyId: activeStrategyId,
+                          secondaryStrategyIds: [],
+                          topicId: activeTopicId,
+                          statement: '',
+                          hint: '',
+                          startingQuestions: [],
+                          solutionSteps: [],
+                          finalAnswer: '',
+                          diagram: {type: 'none'},
+                          qualityChecks: {
+                            clearQuestion: true,
+                            allDataPresent: true,
+                            invitesThinking: true,
+                            verifiable: true,
+                          },
+                          updatedAt: '',
+                        },
+                      ],
+                  worksheetOptions,
+                );
+                const scaffoldingPagesCount =
+                  activePreviewList.length > 0
+                    ? countScaffoldingPages(activePreviewList, worksheetOptions)
+                    : scaffoldingEffective &&
+                        (worksheetOptions.scaffoldingCardHints !== false ||
+                          worksheetOptions.scaffoldingCardLowHigh !== false)
+                      ? 1
+                      : 0;
+
+                const coreStudentToggles = [
+                  {key: 'showHeaderFields', label: 'Camps de Nom / Centre / Curs'},
+                  {key: 'easyReadingHighlight', label: 'Mode Lectura Fàcil (ressaltar dades i pregunta)'},
+                  {key: 'showDiagram', label: 'Esquema o diagrama visual'},
+                  {key: 'showManipulatives', label: 'Materials manipulatius suggerits (només a la fitxa)'},
+                ] as const;
+
+                const scaffoldedInlineToggles = [
+                  {key: 'showDifficultyBadge', label: 'Mostrar nivell de dificultat (1–5)'},
+                  {key: 'showHint', label: '1a pista d’estratègia (dins la fitxa)'},
+                  {key: 'showHintLevel2', label: '2a pista quasi resolutiva (dins la fitxa)'},
+                  {key: 'showGuidingQuestions', label: 'Preguntes «Per començar» i Porta baixa'},
+                  {key: 'showPolyaSteps', label: 'Passos guiats (Comprenem, Planifiquem...)'},
+                  {key: 'showHighCeiling', label: 'Sostre alt («Vols anar més enllà? / I si...?»)'},
+                  {key: 'showMetacognition', label: 'Autoavaluació metacognitiva i «Una altra manera»'},
+                ] as const;
+
+                return (
+                  <div className="rounded-2xl border border-[#E7E0D3] bg-[#FAF7F0]/70 overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => setShowWorksheetDetailsDrawer((v) => !v)}
+                      aria-expanded={advancedMode || showWorksheetDetailsDrawer}
+                      className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left transition-colors hover:bg-[#F3EDE2]/70"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-display text-xs font-bold text-[#1F2429]">
+                          Personalitzar blocs i ajudes de la fitxa
+                        </div>
+                        <p className="truncate text-[10.5px] text-stone-500">
+                          Pistes, esquema, Pólya, targetes retallables i guia docent
                         </p>
                       </div>
-                      {scaffoldingEffective && scaffoldingPagesCount > 0 && (
-                        <span className="shrink-0 font-mono text-[10.5px] font-semibold text-amber-900 tabular-nums">
-                          +{scaffoldingPagesCount} A4
+                      {!advancedMode && (
+                        <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-stone-600">
+                          <span>{showWorksheetDetailsDrawer ? 'Plegar' : 'Obrir'}</span>
+                          {showWorksheetDetailsDrawer ? (
+                            <ChevronUp className="h-3.5 w-3.5 text-stone-400" />
+                          ) : (
+                            <ChevronDown className="h-3.5 w-3.5 text-stone-400" />
+                          )}
                         </span>
                       )}
-                    </div>
+                    </button>
 
-                    <label className="flex cursor-pointer items-center justify-between rounded-lg border border-amber-200/75 bg-white px-3 py-2 text-xs font-medium text-slate-800 hover:bg-amber-50/40">
-                      <span>
-                        Inclou full A4 retallable (2×2)
-                        {(worksheetOptions.includeScaffoldingCards ?? 'auto') === 'auto' &&
-                          someInCiCleanMode && (
-                            <span className="ml-1.5 text-[10.5px] font-normal text-amber-800">
-                              · Auto 1r–2n
+                    {(advancedMode || showWorksheetDetailsDrawer) && (
+                      <div className="space-y-3.5 border-t border-[#E7E0D3] bg-white p-3.5">
+                        <div>
+                          <span className="block text-[11px] font-semibold text-stone-700">
+                            Estil visual de la fitxa
+                          </span>
+                          <div className="mt-1 grid grid-cols-3 gap-1 rounded-xl bg-[#F3EDE2] p-1">
+                            {(
+                              [
+                                {id: 'minimalist', label: 'Minimalista'},
+                                {id: 'graphic-icons', label: 'Amb icones'},
+                                {id: 'expanded-writing', label: 'Més espai'},
+                              ] as {id: WorksheetVisualStyle; label: string}[]
+                            ).map((vs) => (
+                              <button
+                                key={vs.id}
+                                type="button"
+                                onClick={() =>
+                                  onChangeWorksheetOptions({...worksheetOptions, visualStyle: vs.id})
+                                }
+                                className={`whitespace-nowrap rounded-lg px-1.5 py-1.5 text-[11px] font-semibold transition-colors ${
+                                  (worksheetOptions.visualStyle ?? 'graphic-icons') === vs.id
+                                    ? 'bg-white text-teal-900 shadow-2xs'
+                                    : 'text-stone-600 hover:text-[#1F2429]'
+                                }`}
+                              >
+                                {vs.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Mode Cicle Inicial */}
+                        <div className="space-y-2 rounded-xl border border-amber-200/80 bg-amber-50/40 p-3">
+                          <div className="flex flex-wrap items-baseline justify-between gap-2">
+                            <span className="text-xs font-semibold text-amber-950">
+                              Mode Cicle Inicial (gran espai obert)
                             </span>
-                          )}
-                      </span>
-                      <input
-                        type="checkbox"
-                        checked={scaffoldingEffective}
-                        onChange={(e) =>
-                          onChangeWorksheetOptions({
-                            ...worksheetOptions,
-                            includeScaffoldingCards: e.target.checked ? 'on' : 'off',
-                          })
-                        }
-                        className="h-4 w-4 accent-amber-700"
-                      />
-                    </label>
+                            <span className="text-[10.5px] font-semibold text-amber-800">
+                              {allInCiCleanMode
+                                ? 'Actiu a la fitxa'
+                                : someInCiCleanMode
+                                  ? `Actiu en ${ciActiveCount}/${previewLevels.length} reptes`
+                                  : 'Fitxa estàndard'}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-3 gap-1 rounded-xl border border-amber-200/60 bg-white p-1">
+                            {(
+                              [
+                                {id: 'auto', label: 'Auto (1r–2n)'},
+                                {id: 'on', label: 'Actiu'},
+                                {id: 'off', label: 'Desactivat'},
+                              ] as {id: EarlyPrimaryMode; label: string}[]
+                            ).map((opt) => (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() =>
+                                  onChangeWorksheetOptions({
+                                    ...worksheetOptions,
+                                    earlyPrimaryMode: opt.id,
+                                  })
+                                }
+                                className={`whitespace-nowrap rounded-lg px-2 py-1.5 text-[11px] font-semibold transition-colors ${
+                                  earlyMode === opt.id
+                                    ? 'bg-amber-500 text-white shadow-2xs'
+                                    : 'text-stone-700 hover:bg-amber-50 hover:text-amber-950'
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
 
-                    {scaffoldingEffective && (
-                      <div className="space-y-1.5 pl-1">
-                        <label className="flex cursor-pointer items-center justify-between rounded-lg border border-amber-200/60 bg-white/90 px-3 py-1.5 text-xs text-slate-700 hover:bg-amber-50/40">
-                          <span>Targetes de pistes esglaonades (Pista 1 i Pista 2)</span>
+                        <div className="space-y-1.5">
+                          <span className="block text-[11px] font-bold text-[#1F2429]">
+                            Blocs de la fitxa de l’alumnat
+                          </span>
+                          {coreStudentToggles.map((toggle) => (
+                            <label
+                              key={toggle.key}
+                              className="flex cursor-pointer items-center justify-between rounded-xl border border-[#E7E0D3] px-3 py-2 text-xs text-stone-700 hover:bg-[#FAF7F0]"
+                            >
+                              <span>{toggle.label}</span>
+                              <input
+                                type="checkbox"
+                                checked={Boolean(worksheetOptions[toggle.key])}
+                                onChange={(e) =>
+                                  onChangeWorksheetOptions({
+                                    ...worksheetOptions,
+                                    [toggle.key]: e.target.checked,
+                                  })
+                                }
+                                className="h-4 w-4 accent-teal-700"
+                              />
+                            </label>
+                          ))}
+
+                          {allInCiCleanMode && (
+                            <div className="rounded-xl border border-[#E7E0D3] bg-[#FAF7F0] px-3 py-2 text-[10.5px] leading-snug text-stone-600">
+                              Les ajudes següents s’amaguen automàticament en{' '}
+                              <strong className="font-semibold text-stone-800">Mode Cicle Inicial</strong>{' '}
+                              per donar més espai de dibuix.
+                            </div>
+                          )}
+
+                          <div className={allInCiCleanMode ? 'space-y-1.5 opacity-60' : 'space-y-1.5'}>
+                            {scaffoldedInlineToggles.map((toggle) => (
+                              <label
+                                key={toggle.key}
+                                className="flex cursor-pointer items-center justify-between rounded-xl border border-[#E7E0D3] px-3 py-2 text-xs text-stone-700 hover:bg-[#FAF7F0]"
+                              >
+                                <span>{toggle.label}</span>
+                                <input
+                                  type="checkbox"
+                                  checked={
+                                    toggle.key === 'showDifficultyBadge'
+                                      ? worksheetOptions[toggle.key] !== false
+                                      : Boolean(worksheetOptions[toggle.key])
+                                  }
+                                  onChange={(e) =>
+                                    onChangeWorksheetOptions({
+                                      ...worksheetOptions,
+                                      [toggle.key]: e.target.checked,
+                                    })
+                                  }
+                                  className="h-4 w-4 accent-teal-700"
+                                />
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Annex Cut-Out Scaffolding Cards (A4 2x2) */}
+                        <div className="space-y-2 rounded-xl border border-amber-200/85 bg-amber-50/35 p-3">
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-950">
+                                <Scissors className="h-3.5 w-3.5 shrink-0 text-amber-700" />
+                                <span>Targetes annexes retallables (2×2)</span>
+                              </span>
+                              <p className="mt-0.5 text-[10.5px] leading-snug text-amber-950/75">
+                                Full A4 amb 4 targetes de pistes per repartir només a qui ho necessiti.
+                              </p>
+                            </div>
+                            {scaffoldingEffective && scaffoldingPagesCount > 0 && (
+                              <span className="shrink-0 font-mono text-[10.5px] font-semibold text-amber-900 tabular-nums">
+                                +{scaffoldingPagesCount} A4
+                              </span>
+                            )}
+                          </div>
+
+                          <label className="flex cursor-pointer items-center justify-between rounded-xl border border-amber-200/75 bg-white px-3 py-2 text-xs font-medium text-stone-800 hover:bg-amber-50/40">
+                            <span>
+                              Inclou full A4 retallable (2×2)
+                              {(worksheetOptions.includeScaffoldingCards ?? 'auto') === 'auto' &&
+                                someInCiCleanMode && (
+                                  <span className="ml-1.5 text-[10.5px] font-normal text-amber-800">
+                                    · Auto 1r–2n
+                                  </span>
+                                )}
+                            </span>
+                            <input
+                              type="checkbox"
+                              checked={scaffoldingEffective}
+                              onChange={(e) =>
+                                onChangeWorksheetOptions({
+                                  ...worksheetOptions,
+                                  includeScaffoldingCards: e.target.checked ? 'on' : 'off',
+                                })
+                              }
+                              className="h-4 w-4 accent-amber-700"
+                            />
+                          </label>
+
+                          {scaffoldingEffective && (
+                            <div className="space-y-1.5 pl-1">
+                              <label className="flex cursor-pointer items-center justify-between rounded-xl border border-amber-200/60 bg-white/90 px-3 py-1.5 text-xs text-stone-700 hover:bg-amber-50/40">
+                                <span>Targetes de pistes esglaonades (Pista 1 i Pista 2)</span>
+                                <input
+                                  type="checkbox"
+                                  checked={worksheetOptions.scaffoldingCardHints !== false}
+                                  onChange={(e) =>
+                                    onChangeWorksheetOptions({
+                                      ...worksheetOptions,
+                                      scaffoldingCardHints: e.target.checked,
+                                    })
+                                  }
+                                  className="h-4 w-4 accent-amber-700"
+                                />
+                              </label>
+                              <label className="flex cursor-pointer items-center justify-between rounded-xl border border-amber-200/60 bg-white/90 px-3 py-1.5 text-xs text-stone-700 hover:bg-amber-50/40">
+                                <span>Targetes de Porta baixa i Sostre alt («I si...?»)</span>
+                                <input
+                                  type="checkbox"
+                                  checked={worksheetOptions.scaffoldingCardLowHigh !== false}
+                                  onChange={(e) =>
+                                    onChangeWorksheetOptions({
+                                      ...worksheetOptions,
+                                      scaffoldingCardLowHigh: e.target.checked,
+                                    })
+                                  }
+                                  className="h-4 w-4 accent-amber-700"
+                                />
+                              </label>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Extra Teacher Guide Toggle */}
+                        <label className="flex cursor-pointer items-center justify-between rounded-xl border border-teal-200/80 bg-teal-50/35 px-3 py-2 text-xs text-stone-800 hover:bg-teal-50/60">
+                          <span>Guia del docent (conversa i pautes en pàgina nova)</span>
                           <input
                             type="checkbox"
-                            checked={worksheetOptions.scaffoldingCardHints !== false}
-                            onChange={(e) =>
+                            checked={worksheetOptions.includeTeacherConversationGuide !== false}
+                            onChange={(e) => {
+                              const checked = e.target.checked;
                               onChangeWorksheetOptions({
                                 ...worksheetOptions,
-                                scaffoldingCardHints: e.target.checked,
-                              })
-                            }
-                            className="h-4 w-4 accent-amber-700"
-                          />
-                        </label>
-                        <label className="flex cursor-pointer items-center justify-between rounded-lg border border-amber-200/60 bg-white/90 px-3 py-1.5 text-xs text-slate-700 hover:bg-amber-50/40">
-                          <span>Targetes de Porta baixa i Sostre alt («I si...?»)</span>
-                          <input
-                            type="checkbox"
-                            checked={worksheetOptions.scaffoldingCardLowHigh !== false}
-                            onChange={(e) =>
-                              onChangeWorksheetOptions({
-                                ...worksheetOptions,
-                                scaffoldingCardLowHigh: e.target.checked,
-                              })
-                            }
-                            className="h-4 w-4 accent-amber-700"
+                                includeTeacherSolution: checked ? true : worksheetOptions.includeTeacherSolution,
+                                includeTeacherConversationGuide: checked,
+                              });
+                            }}
+                            className="h-4 w-4 accent-teal-700"
                           />
                         </label>
                       </div>
                     )}
                   </div>
+                );
+              })()}
 
-                  {/* Group 3: Teacher Document (Solucionari + Guia del docent) */}
-                  <div className="space-y-2 rounded-xl border border-teal-200/80 bg-teal-50/35 p-3">
-                    <div>
-                      <span className="block text-xs font-semibold text-teal-950">
-                        3. Què s’inclou al document del professorat
-                      </span>
-                      <p className="text-[10.5px] leading-snug text-teal-900/75">
-                        El solucionari i la guia del docent (conversa, errors habituals i pautes, sense manipulatius) s’imprimeixen al final separats amb un salt de pàgina.
-                      </p>
-                    </div>
-                    <label className="flex cursor-pointer items-center justify-between rounded-lg border border-teal-200/70 bg-white px-3 py-2 text-xs text-slate-800 hover:bg-teal-50/40">
-                      <span>Solucionari modelat (full A4 al final)</span>
-                      <input
-                        type="checkbox"
-                        checked={Boolean(
-                          worksheetOptions.includeTeacherSolution || worksheetOptions.teacherSolutionOnly,
-                        )}
-                        onChange={(e) =>
-                          onChangeWorksheetOptions({
-                            ...worksheetOptions,
-                            includeTeacherSolution: e.target.checked,
-                            teacherSolutionOnly: e.target.checked
-                              ? worksheetOptions.teacherSolutionOnly
-                              : false,
-                          })
-                        }
-                        className="h-4 w-4 accent-teal-700"
-                      />
-                    </label>
-                    <label className="flex cursor-pointer items-center justify-between rounded-lg border border-teal-200/70 bg-white px-3 py-2 text-xs text-slate-800 hover:bg-teal-50/40">
-                      <span>Guia del docent (conversa i pautes en pàgina nova)</span>
-                      <input
-                        type="checkbox"
-                        checked={worksheetOptions.includeTeacherConversationGuide !== false}
-                        onChange={(e) => {
-                          const checked = e.target.checked;
-                          onChangeWorksheetOptions({
-                            ...worksheetOptions,
-                            includeTeacherSolution: checked ? true : worksheetOptions.includeTeacherSolution,
-                            includeTeacherConversationGuide: checked,
-                          });
-                        }}
-                        className="h-4 w-4 accent-teal-700"
-                      />
-                    </label>
-                    <label className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-orange-200/90 bg-orange-50/60 px-3 py-2 text-xs font-medium text-orange-950 hover:bg-orange-50">
-                      <span>Imprimir només solucionari i guia docent (sense fitxes d’alumne)</span>
-                      <input
-                        type="checkbox"
-                        checked={Boolean(worksheetOptions.teacherSolutionOnly)}
-                        onChange={(e) => {
-                          const checked = e.target.checked;
-                          onChangeWorksheetOptions({
-                            ...worksheetOptions,
-                            teacherSolutionOnly: checked,
-                            includeTeacherSolution: checked
-                              ? true
-                              : worksheetOptions.includeTeacherSolution,
-                          });
-                        }}
-                        className="h-4 w-4 shrink-0 accent-orange-600"
-                      />
-                    </label>
-                  </div>
-                </>
-              );
-            })()}
+              {/* Step 2 Prominent Footer Export Actions */}
+              <div className="space-y-2 border-t border-[#EFE8DC] pt-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={
+                      isExportingPdf ||
+                      (effectivePreviewScope === 'current' && !challenge) ||
+                      (effectivePreviewScope === 'batch' && batchChallenges.length === 0) ||
+                      (effectivePreviewScope === 'dossier' && selectedDossierChallenges.length === 0)
+                    }
+                    onClick={() => {
+                      if (effectivePreviewScope === 'dossier' && activePreviewDossier) {
+                        onDownloadPdfList(selectedDossierChallenges, activePreviewDossier.name);
+                      } else if (effectivePreviewScope === 'batch') {
+                        onDownloadPdfBatch();
+                      } else {
+                        onDownloadPdfCurrent();
+                      }
+                    }}
+                    className="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl bg-orange-600 px-4 py-3 text-xs font-bold text-white shadow-xs transition-colors hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {isExportingPdf ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Download className="h-4 w-4" />
+                    )}
+                    <span>
+                      {isExportingPdf
+                        ? 'Generant PDF...'
+                        : worksheetOptions.teacherSolutionOnly
+                          ? 'Descarregar PDF Solucionari'
+                          : 'Descarregar PDF A4'}
+                    </span>
+                  </button>
 
-            {/* Step 2 Footer Actions */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
-              <button
-                type="button"
-                onClick={() => onChangeActiveTab('challenge')}
-                className="whitespace-nowrap text-xs font-medium text-slate-600 hover:text-slate-900 hover:underline"
-              >
-                ← Tornar a Pas 1 · Repte
-              </button>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <button
-                  type="button"
-                  disabled={
-                    (effectivePreviewScope === 'current' && !challenge) ||
-                    (effectivePreviewScope === 'batch' && batchChallenges.length === 0) ||
-                    (effectivePreviewScope === 'dossier' && selectedDossierChallenges.length === 0)
-                  }
-                  onClick={() => {
-                    if (effectivePreviewScope === 'dossier' && activePreviewDossier) {
-                      downloadChallengesAsWord(
-                        selectedDossierChallenges,
-                        worksheetOptions,
-                        activePreviewDossier.name,
-                      );
-                    } else if (effectivePreviewScope === 'batch') {
-                      downloadChallengesAsWord(batchChallenges, worksheetOptions, 'seleccio');
-                    } else if (challenge) {
-                      downloadChallengesAsWord([challenge], worksheetOptions, challenge.title);
+                  <button
+                    type="button"
+                    disabled={
+                      (effectivePreviewScope === 'current' && !challenge) ||
+                      (effectivePreviewScope === 'batch' && batchChallenges.length === 0) ||
+                      (effectivePreviewScope === 'dossier' && selectedDossierChallenges.length === 0)
                     }
-                    showToast('Document editable descarregat en format Word (.doc).');
-                  }}
-                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-indigo-200 bg-white px-3 py-2 text-xs font-semibold text-indigo-900 transition-colors hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <FileText className="h-3.5 w-3.5 text-indigo-700" />
-                  <span>Word (.doc)</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={
-                    isExportingPdf ||
-                    (effectivePreviewScope === 'current' && !challenge) ||
-                    (effectivePreviewScope === 'batch' && batchChallenges.length === 0) ||
-                    (effectivePreviewScope === 'dossier' && selectedDossierChallenges.length === 0)
-                  }
-                  onClick={() => {
-                    if (effectivePreviewScope === 'dossier' && activePreviewDossier) {
-                      onDownloadPdfList(selectedDossierChallenges, activePreviewDossier.name);
-                    } else if (effectivePreviewScope === 'batch') {
-                      onDownloadPdfBatch();
-                    } else {
-                      onDownloadPdfCurrent();
-                    }
-                  }}
-                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-indigo-700 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {isExportingPdf ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Download className="h-3.5 w-3.5" />
-                  )}
-                  <span>
-                    {isExportingPdf
-                      ? 'Generant PDF...'
-                      : worksheetOptions.teacherSolutionOnly
-                        ? 'Descarregar PDF Solucionari'
-                        : 'Descarregar PDF A4'}
-                  </span>
-                </button>
+                    onClick={() => {
+                      if (effectivePreviewScope === 'dossier' && activePreviewDossier) {
+                        downloadChallengesAsWord(
+                          selectedDossierChallenges,
+                          worksheetOptions,
+                          activePreviewDossier.name,
+                        );
+                      } else if (effectivePreviewScope === 'batch') {
+                        downloadChallengesAsWord(batchChallenges, worksheetOptions, 'seleccio');
+                      } else if (challenge) {
+                        downloadChallengesAsWord([challenge], worksheetOptions, challenge.title);
+                      }
+                      showToast('Document editable descarregat en format Word (.doc).');
+                    }}
+                    className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border border-[#DDD4C5] bg-white px-3.5 py-3 text-xs font-semibold text-stone-800 transition-colors hover:bg-[#FAF7F0] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <FileText className="h-3.5 w-3.5 text-teal-700" />
+                    <span>Word (.doc)</span>
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {saveFeedback && (
-          <div className="rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-medium text-teal-900">
-            {saveFeedback}
-          </div>
-        )}
-      </aside>
+          {saveFeedback && (
+            <div className="rounded-2xl border border-teal-200 bg-teal-50 px-3.5 py-2.5 text-xs font-semibold text-teal-900">
+              {saveFeedback}
+            </div>
+          )}
+        </aside>
       </div>
 
       {/* Keyboard Shortcuts Cheat-Sheet Modal */}
       {showShortcutsModal && (
         <div
-          className="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-[2px]"
+          className="no-print fixed inset-0 z-50 flex items-center justify-center bg-stone-950/45 p-4 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
           aria-label="Dreceres de teclat"
           onClick={() => setShowShortcutsModal(false)}
         >
           <div
-            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-xl space-y-4"
+            className="w-full max-w-md rounded-3xl border border-[#E7E0D3] bg-[#FFFDF9] p-5 shadow-xl space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-3">
               <div>
-                <h2 className="font-display text-base font-bold text-slate-900">
+                <h2 className="font-display text-base font-bold text-[#1F2429]">
                   Dreceres de teclat
                 </h2>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-stone-500">
                   Treballa més ràpid al Taller i a la Pissarra (PDI).
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowShortcutsModal(false)}
-                className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                className="rounded-xl border border-[#DDD4C5] bg-white px-2.5 py-1 text-xs font-medium text-stone-600 hover:bg-[#FAF7F0]"
               >
                 Esc
               </button>
@@ -6345,7 +6496,7 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
 
             <div className="space-y-2 text-xs">
               <div className="font-semibold text-teal-800">Al Taller</div>
-              <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-slate-50/50">
+              <div className="divide-y divide-[#EFE8DC] rounded-2xl border border-[#E7E0D3] bg-[#FAF7F0]/70">
                 {[
                   {keys: ['G'], desc: 'Generar un problema nou'},
                   {keys: ['Alt', '←'], desc: 'Anar al problema anterior de l’historial'},
@@ -6354,12 +6505,12 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
                   {keys: ['?'], desc: 'Obrir o tancar aquesta guia de dreceres'},
                 ].map((row) => (
                   <div key={row.desc} className="flex items-center justify-between gap-3 px-3 py-2">
-                    <span className="text-slate-700">{row.desc}</span>
+                    <span className="text-stone-700">{row.desc}</span>
                     <span className="inline-flex shrink-0 items-center gap-1">
                       {row.keys.map((k) => (
                         <kbd
                           key={k}
-                          className="rounded border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-slate-700 shadow-2xs"
+                          className="rounded-md border border-[#DDD4C5] bg-white px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-stone-700 shadow-2xs"
                         >
                           {k}
                         </kbd>
@@ -6370,7 +6521,7 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
               </div>
 
               <div className="pt-2 font-semibold text-teal-800">A la Pissarra (PDI)</div>
-              <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-slate-50/50">
+              <div className="divide-y divide-[#EFE8DC] rounded-2xl border border-[#E7E0D3] bg-[#FAF7F0]/70">
                 {[
                   {keys: ['←', '→'], desc: 'Canviar fase de Notice & Wonder'},
                   {keys: ['P'], desc: 'Mostrar o amagar la pista'},
@@ -6379,12 +6530,12 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
                   {keys: ['T'], desc: 'Iniciar o pausar el temporitzador'},
                 ].map((row) => (
                   <div key={row.desc} className="flex items-center justify-between gap-3 px-3 py-2">
-                    <span className="text-slate-700">{row.desc}</span>
+                    <span className="text-stone-700">{row.desc}</span>
                     <span className="inline-flex shrink-0 items-center gap-1">
                       {row.keys.map((k) => (
                         <kbd
                           key={k}
-                          className="rounded border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-slate-700 shadow-2xs"
+                          className="rounded-md border border-[#DDD4C5] bg-white px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-stone-700 shadow-2xs"
                         >
                           {k}
                         </kbd>

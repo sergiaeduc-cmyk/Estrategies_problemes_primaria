@@ -1082,25 +1082,40 @@ export default function App() {
             : batchChallenges;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen bg-[#FAF7F0] text-[#1F2429]">
       {/* Screen-only application shell */}
       <div className="no-print">
-        {/* Strict 3-zone Top Bar Contract */}
-        <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur">
-          <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2 px-3 py-3 sm:gap-6 sm:px-6 sm:py-3.5">
-            {/* Zone 1: Single text element wordmark */}
+        {/* Warm Primary-School Top Bar */}
+        <header className="sticky top-0 z-30 border-b border-[#E7E0D3] bg-[#FFFDF9]/95 backdrop-blur">
+          <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2 px-3 py-2.5 sm:gap-5 sm:px-6 sm:py-3">
+            {/* Zone 1: Warm notebook emblem + Wordmark */}
             <button
               type="button"
               onClick={() => setActiveView('generator')}
-              className="min-w-0 truncate font-display text-base sm:text-xl font-bold tracking-tight text-slate-950 transition-colors hover:text-teal-800"
+              className="group flex min-w-0 items-center gap-2.5 text-left"
             >
-              Laboratori de Problemes
+              <span
+                aria-hidden="true"
+                className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 via-orange-400 to-orange-500 text-white shadow-xs transition-transform group-hover:scale-105"
+              >
+                <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                  <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                  <path d="M9 8h6M12 5v6M9.5 14h5" />
+                </svg>
+              </span>
+              <span className="min-w-0 truncate font-display text-base sm:text-lg font-bold tracking-tight text-[#1F2429] transition-colors group-hover:text-teal-800">
+                Laboratori de Problemes
+              </span>
+              <span className="hidden lg:inline-flex shrink-0 items-center rounded-full bg-amber-100/90 px-2 py-0.5 text-[11px] font-bold text-amber-900">
+                1r–6è
+              </span>
             </button>
 
-            {/* Zone 2: 4 concise single-line text links */}
+            {/* Zone 2: Warm tactile pill-rail navigation */}
             <nav
               aria-label="Navegació principal"
-              className="hidden md:flex items-center gap-6 lg:gap-8 text-[15px] font-semibold text-slate-600"
+              className="hidden md:flex items-center gap-1 rounded-2xl border border-[#E7E0D3] bg-[#F3EDE2] p-1 text-sm font-semibold text-stone-600"
             >
               {(
                 [
@@ -1117,10 +1132,10 @@ export default function App() {
                     type="button"
                     aria-current={active ? 'page' : undefined}
                     onClick={() => setActiveView(item.id)}
-                    className={`whitespace-nowrap shrink-0 border-b-2 py-2 transition-colors ${
+                    className={`whitespace-nowrap shrink-0 rounded-xl px-3.5 py-1.5 transition-all ${
                       active
-                        ? 'border-teal-700 text-teal-950'
-                        : 'border-transparent hover:border-slate-300 hover:text-slate-950'
+                        ? 'bg-white text-teal-900 shadow-xs'
+                        : 'hover:bg-white/60 hover:text-[#1F2429]'
                     }`}
                   >
                     {item.label}
@@ -1130,12 +1145,12 @@ export default function App() {
             </nav>
 
             {/* Zone 3: Engine status & Primary Action */}
-            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
                 onClick={() => setShowEngineSettings(true)}
                 title="Configura el motor de generació (Motor Instantani o IA Gemini)"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 sm:px-3 text-xs font-semibold text-slate-700 transition-colors hover:border-teal-300 hover:bg-teal-50/50 hover:text-teal-900 whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2D9C8] bg-[#F7F2E8] px-2.5 py-2 sm:px-3 text-xs font-semibold text-stone-700 transition-colors hover:border-teal-400 hover:bg-teal-50/70 hover:text-teal-900 whitespace-nowrap"
               >
                 <span
                   className={`h-2 w-2 shrink-0 rounded-full ${
@@ -1178,7 +1193,7 @@ export default function App() {
                       : 'current',
                   );
                 }}
-                className="rounded-lg bg-teal-700 px-3 py-2 sm:px-4 text-xs font-semibold text-white transition-colors hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap shrink-0"
+                className="rounded-xl bg-teal-700 px-3 py-2 sm:px-4 text-xs font-semibold text-white shadow-xs transition-all hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap shrink-0"
               >
                 <span className="sm:hidden">{isExportingPdf ? 'PDF...' : 'PDF'}</span>
                 <span className="hidden sm:inline">
@@ -1191,7 +1206,7 @@ export default function App() {
           {/* Mobile navigation row */}
           <nav
             aria-label="Navegació principal mòbil"
-            className="flex md:hidden items-center gap-3 overflow-x-auto border-t border-slate-100 px-3 py-2 text-xs font-semibold text-slate-600"
+            className="flex md:hidden items-center gap-1.5 overflow-x-auto border-t border-[#ECE5D8] bg-[#FAF6EE] px-3 py-2 text-xs font-semibold text-stone-600"
           >
             {(
               [
@@ -1206,10 +1221,10 @@ export default function App() {
                 type="button"
                 aria-current={activeView === item.id ? 'page' : undefined}
                 onClick={() => setActiveView(item.id)}
-                className={`whitespace-nowrap shrink-0 border-b-2 px-2 py-1.5 transition-colors ${
+                className={`whitespace-nowrap shrink-0 rounded-lg px-3 py-1.5 transition-colors ${
                   activeView === item.id
-                    ? 'border-teal-700 text-teal-950'
-                    : 'border-transparent text-slate-600 hover:text-slate-900'
+                    ? 'bg-white text-teal-900 shadow-2xs ring-1 ring-[#E2D9C8]'
+                    : 'text-stone-600 hover:bg-white/60 hover:text-stone-900'
                 }`}
               >
                 {item.label}
@@ -1274,9 +1289,9 @@ export default function App() {
 
           <Suspense
             fallback={
-              <div className="rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center shadow-2xs">
-                <div className="mx-auto inline-flex items-center gap-2.5 text-sm font-medium text-slate-500">
-                  <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-teal-600" />
+              <div className="rounded-3xl border border-[#E7E0D3] bg-[#FFFDF9] px-6 py-12 text-center shadow-2xs">
+                <div className="mx-auto inline-flex items-center gap-2.5 text-sm font-medium text-stone-500">
+                  <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-orange-500" />
                   Carregant secció…
                 </div>
               </div>
@@ -1333,17 +1348,17 @@ export default function App() {
             <div className="space-y-6">
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div className="max-w-2xl">
-                  <h1 className="font-display text-2xl sm:text-[1.75rem] font-bold tracking-tight text-slate-950">
+                  <h1 className="font-display text-2xl sm:text-[1.75rem] font-bold tracking-tight text-[#1F2429]">
                     Recursos i Didàctica Matemàtica
                   </h1>
-                  <p className="mt-1 text-sm leading-relaxed text-slate-600">
+                  <p className="mt-1 text-sm leading-relaxed text-stone-600">
                     Estratègies pels 4 processos del Decret 175/2022, eines pràctiques d’aula, mapa curricular i fonts pedagògiques.
                   </p>
                 </div>
                 <div
                   role="tablist"
                   aria-label="Seccions de recursos didàctics"
-                  className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-2xs"
+                  className="flex flex-wrap items-center gap-1 rounded-2xl border border-[#E7E0D3] bg-[#F3EDE2] p-1"
                 >
                   {(
                     [
@@ -1359,10 +1374,10 @@ export default function App() {
                       role="tab"
                       aria-selected={resourcesSubTab === tab.id}
                       onClick={() => setResourcesSubTab(tab.id)}
-                      className={`whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
+                      className={`whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition-all ${
                         resourcesSubTab === tab.id
-                          ? 'bg-teal-700 text-white shadow-2xs'
-                          : 'text-slate-600 hover:bg-slate-50 hover:text-slate-950'
+                          ? 'bg-white text-teal-900 shadow-2xs'
+                          : 'text-stone-600 hover:bg-white/60 hover:text-[#1F2429]'
                       }`}
                     >
                       {tab.label}

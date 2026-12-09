@@ -583,43 +583,43 @@ export const ChallengeBankView: React.FC<ChallengeBankViewProps> = ({
           role="tab"
           aria-selected={sectionTab === 'catalog'}
           onClick={() => setSectionTab('catalog')}
-          className={`flex items-center justify-between gap-4 rounded-2xl border px-4 py-3.5 text-left transition-colors ${
+          className={`flex items-center justify-between gap-4 rounded-3xl border px-4 py-3.5 text-left transition-all ${
             sectionTab === 'catalog'
-              ? 'border-teal-700 bg-teal-50/70 ring-1 ring-teal-700/15'
-              : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70'
+              ? 'border-teal-600 bg-teal-50/75 shadow-xs ring-1 ring-teal-700/15'
+              : 'border-[#E7E0D3] bg-[#FFFDF9] hover:border-stone-300 hover:bg-[#FAF6EE]'
           }`}
         >
           <div className="flex items-center gap-3 min-w-0">
             <div
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors ${
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl transition-colors ${
                 sectionTab === 'catalog'
                   ? 'bg-teal-700 text-white'
-                  : 'bg-slate-100 text-slate-600'
+                  : 'bg-[#F3EDE2] text-stone-600'
               }`}
             >
               <FileText className="h-5 w-5" />
             </div>
             <div className="min-w-0">
               <div className="flex items-baseline gap-2">
-                <span className="font-display text-base font-bold text-slate-900 whitespace-nowrap">
+                <span className="font-display text-base font-bold text-[#1F2429] whitespace-nowrap">
                   Reptes individuals
                 </span>
                 <span
                   className={`font-mono text-xs font-semibold tabular-nums ${
-                    sectionTab === 'catalog' ? 'text-teal-800' : 'text-slate-500'
+                    sectionTab === 'catalog' ? 'text-teal-800' : 'text-stone-500'
                   }`}
                 >
                   {challenges.length}
                 </span>
               </div>
-              <p className="mt-0.5 truncate text-xs text-slate-600">
+              <p className="mt-0.5 truncate text-xs text-stone-600">
                 Problemes solts per cercar, editar o seleccionar
               </p>
             </div>
           </div>
           {sectionTab === 'catalog' && (
-            <span className="shrink-0 text-xs font-semibold text-teal-800 whitespace-nowrap">
-              Vista activa
+            <span className="shrink-0 rounded-full bg-teal-100 px-2.5 py-0.5 text-[11px] font-bold text-teal-900 whitespace-nowrap">
+              Actiu
             </span>
           )}
         </button>
@@ -629,43 +629,43 @@ export const ChallengeBankView: React.FC<ChallengeBankViewProps> = ({
           role="tab"
           aria-selected={sectionTab === 'dossiers'}
           onClick={() => setSectionTab('dossiers')}
-          className={`flex items-center justify-between gap-4 rounded-2xl border px-4 py-3.5 text-left transition-colors ${
+          className={`flex items-center justify-between gap-4 rounded-3xl border px-4 py-3.5 text-left transition-all ${
             sectionTab === 'dossiers'
-              ? 'border-amber-600 bg-amber-50/70 ring-1 ring-amber-600/15'
-              : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70'
+              ? 'border-amber-500 bg-amber-50/75 shadow-xs ring-1 ring-amber-600/15'
+              : 'border-[#E7E0D3] bg-[#FFFDF9] hover:border-stone-300 hover:bg-[#FAF6EE]'
           }`}
         >
           <div className="flex items-center gap-3 min-w-0">
             <div
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors ${
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl transition-colors ${
                 sectionTab === 'dossiers'
-                  ? 'bg-amber-700 text-white'
-                  : 'bg-slate-100 text-slate-600'
+                  ? 'bg-amber-600 text-white'
+                  : 'bg-[#F3EDE2] text-stone-600'
               }`}
             >
               <FolderOpen className="h-5 w-5" />
             </div>
             <div className="min-w-0">
               <div className="flex items-baseline gap-2">
-                <span className="font-display text-base font-bold text-slate-900 whitespace-nowrap">
+                <span className="font-display text-base font-bold text-[#1F2429] whitespace-nowrap">
                   Dossiers d’aula
                 </span>
                 <span
                   className={`font-mono text-xs font-semibold tabular-nums ${
-                    sectionTab === 'dossiers' ? 'text-amber-800' : 'text-slate-500'
+                    sectionTab === 'dossiers' ? 'text-amber-800' : 'text-stone-500'
                   }`}
                 >
                   {dossiers.length}
                 </span>
               </div>
-              <p className="mt-0.5 truncate text-xs text-slate-600">
+              <p className="mt-0.5 truncate text-xs text-stone-600">
                 Carpetes amb diversos reptes agrupats per imprimir en A4
               </p>
             </div>
           </div>
           {sectionTab === 'dossiers' && (
-            <span className="shrink-0 text-xs font-semibold text-amber-800 whitespace-nowrap">
-              Vista activa
+            <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-950 whitespace-nowrap">
+              Actiu
             </span>
           )}
         </button>
@@ -673,16 +673,16 @@ export const ChallengeBankView: React.FC<ChallengeBankViewProps> = ({
 
       {/* Contextual Section Toolbar */}
       <section
-        className={`rounded-2xl border bg-white p-5 shadow-xs space-y-4 ${
-          sectionTab === 'dossiers' ? 'border-amber-200/80' : 'border-slate-200'
+        className={`rounded-3xl border bg-[#FFFDF9] p-5 shadow-[0_4px_18px_-6px_rgba(42,33,24,0.08)] space-y-4 ${
+          sectionTab === 'dossiers' ? 'border-amber-200/90' : 'border-[#E7E0D3]'
         }`}
       >
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="font-display text-2xl sm:text-[1.75rem] font-bold tracking-tight text-slate-950">
+            <h1 className="font-display text-2xl sm:text-[1.75rem] font-bold tracking-tight text-[#1F2429]">
               {sectionTab === 'dossiers' ? 'Dossiers d’aula' : 'Banc de reptes'}
             </h1>
-            <p className="mt-1 text-sm text-slate-600">
+            <p className="mt-1 text-sm text-stone-600">
               {sectionTab === 'dossiers'
                 ? 'Agrupa reptes per estratègia o tema, revisa’n la vista A4 i imprimeix-los en un sol PDF.'
                 : 'Cerca problemes solts, obre’ls al Taller o selecciona’n diversos per muntar un dossier.'}
@@ -695,7 +695,7 @@ export const ChallengeBankView: React.FC<ChallengeBankViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowCreateDossierForm((v) => !v)}
-                  className="flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-amber-700 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-amber-800"
+                  className="flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-orange-600 px-3.5 py-2 text-xs font-bold text-white shadow-2xs transition-colors hover:bg-orange-700"
                 >
                   <FolderPlus className="h-3.5 w-3.5" />
                   <span>{showCreateDossierForm ? 'Tancar formulari' : 'Nou dossier'}</span>
@@ -704,10 +704,10 @@ export const ChallengeBankView: React.FC<ChallengeBankViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowDossierAnalytics((v) => !v)}
-                    className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${
+                    className={`flex items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
                       showDossierAnalytics
-                        ? 'border-amber-600 bg-amber-50 text-amber-900'
-                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                        ? 'border-amber-500 bg-amber-50 text-amber-900'
+                        : 'border-[#E2D9C8] bg-white text-stone-600 hover:bg-[#FAF7F0] hover:text-[#1F2429]'
                     }`}
                   >
                     <BarChart3 className="h-3.5 w-3.5" />
@@ -720,7 +720,7 @@ export const ChallengeBankView: React.FC<ChallengeBankViewProps> = ({
                 <button
                   type="button"
                   onClick={onCreateNewChallenge}
-                  className="flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-teal-700 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-teal-800"
+                  className="flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-orange-600 px-3.5 py-2 text-xs font-bold text-white shadow-2xs transition-colors hover:bg-orange-700"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>Nou repte</span>
@@ -729,10 +729,10 @@ export const ChallengeBankView: React.FC<ChallengeBankViewProps> = ({
                   type="button"
                   onClick={() => setShowBatchPanel((v) => !v)}
                   disabled={isGeneratingBatch}
-                  className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-xs font-semibold transition-colors disabled:opacity-60 ${
+                  className={`flex items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-2 text-xs font-semibold transition-colors disabled:opacity-60 ${
                     showBatchPanel
                       ? 'border-teal-700 bg-teal-50 text-teal-900'
-                      : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                      : 'border-[#DDD4C5] bg-white text-stone-700 hover:bg-[#FAF7F0]'
                   }`}
                 >
                   <Layers className="h-3.5 w-3.5" />
