@@ -932,11 +932,11 @@ export const ProblemGeneratorView: React.FC<ProblemGeneratorViewProps> = ({
         showPolyaSteps: true,
         showDifficultyBadge: true,
         showManipulatives: false,
-        showHighCeiling: true,
+        showHighCeiling: false,
         showMetacognition: true,
         teacherSolutionOnly: false,
       });
-      showToast('Preset aplicat: «Fitxa guiada (Pólya)» amb passos, pista i autoavaluació.');
+      showToast('Preset aplicat: «Fitxa guiada (Pólya)» amb ampli espai de resolució, passos i autoavaluació.');
       return;
     }
     if (presetId === 'station-corner') {

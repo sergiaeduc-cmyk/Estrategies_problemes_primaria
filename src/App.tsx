@@ -124,7 +124,7 @@ const DEFAULT_WORKSHEET_OPTIONS: WorksheetOptions = {
   showPolyaSteps: true,
   showDifficultyBadge: true,
   showManipulatives: false,
-  showHighCeiling: true,
+  showHighCeiling: false,
   showMetacognition: true,
   includeTeacherConversationGuide: true,
   gridStyle: 'square-grid',

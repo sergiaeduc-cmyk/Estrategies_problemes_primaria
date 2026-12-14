@@ -672,24 +672,38 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
       );
     }
 
+    const isPolyaCompact = Boolean(options.showPolyaSteps);
+
     return (
       <article
         key={challenge.id}
         className={`a4-sheet mx-auto flex flex-col justify-between ${
-          isExpandedWriting ? 'gap-1.5' : 'gap-2.5'
-        } rounded-xl border border-slate-200 p-[10mm] shadow-sm print:rounded-none print:border-0 print:p-0 print:shadow-none ${
+          isPolyaCompact
+            ? 'gap-1.5 px-[9mm] py-[8mm]'
+            : isExpandedWriting
+              ? 'gap-1.5 p-[10mm]'
+              : 'gap-2.5 p-[10mm]'
+        } rounded-xl border border-slate-200 shadow-sm print:rounded-none print:border-0 print:p-0 print:shadow-none ${
           hasNextPage ? 'print-page-break' : ''
         }`}
       >
-        <div className={`flex flex-1 min-h-0 flex-col ${isExpandedWriting ? 'gap-1.5' : 'gap-2.5'}`}>
+        <div
+          className={`flex flex-1 min-h-0 flex-col ${
+            isPolyaCompact || isExpandedWriting ? 'gap-1.5' : 'gap-2.5'
+          }`}
+        >
           {/* Header */}
           <header
             className={`flex items-start justify-between gap-4 border-b shrink-0 ${
-              isMinimalist
-                ? 'border-slate-300 pb-2'
-                : hasIcons
-                  ? 'border-teal-200 pb-2.5'
-                  : 'border-slate-200 pb-1.5'
+              isPolyaCompact
+                ? isMinimalist
+                  ? 'border-slate-300 pb-1.5'
+                  : 'border-teal-200 pb-1.5'
+                : isMinimalist
+                  ? 'border-slate-300 pb-2'
+                  : hasIcons
+                    ? 'border-teal-200 pb-2.5'
+                    : 'border-slate-200 pb-1.5'
             }`}
           >
             <div className="flex min-w-0 items-start gap-3">
@@ -697,12 +711,14 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
                 <img
                   src={cleanSchoolLogo}
                   alt={cleanSchoolName || 'Logo de l’escola'}
-                  className="mt-0.5 h-11 max-w-[30mm] shrink-0 object-contain"
+                  className={`mt-0.5 shrink-0 object-contain ${
+                    isPolyaCompact ? 'h-9 max-w-[26mm]' : 'h-11 max-w-[30mm]'
+                  }`}
                 />
               )}
               <div className="min-w-0">
                 <div
-                  className={`flex flex-wrap items-center gap-2 text-[11px] font-medium ${
+                  className={`flex flex-wrap items-center gap-2 text-[10.5px] font-medium ${
                     isMinimalist ? 'text-slate-600' : 'text-teal-700'
                   }`}
                 >
@@ -726,11 +742,13 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
                   )}
                 </div>
                 <h2
-                  className={`mt-0.5 font-display font-bold tracking-tight text-slate-900 ${typo.fontClass} ${typo.titleClass}`}
+                  className={`mt-0.5 font-display font-bold tracking-tight text-slate-900 ${typo.fontClass} ${
+                    isPolyaCompact ? 'text-[17.5px] leading-tight' : typo.titleClass
+                  }`}
                 >
                   {challenge.title}
                 </h2>
-                <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-slate-600">
+                <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[10.5px] text-slate-600">
                   <span className="font-semibold text-slate-800">
                     Estratègia {String(strategy.id).padStart(2, '0')}: {strategy.name} ({strategy.verb})
                   </span>
@@ -739,42 +757,42 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
                 </div>
               </div>
             </div>
-            <div className="shrink-0 text-right font-mono text-[11px] text-slate-500 tabular-nums">
+            <div className="shrink-0 text-right font-mono text-[10.5px] text-slate-500 tabular-nums">
               <div>Fitxa {idx + 1}/{total}</div>
               {cleanActivityDate && (
-                <div className="mt-0.5 font-sans text-[10.5px] font-medium text-slate-700">
+                <div className="mt-0.5 font-sans text-[10px] font-medium text-slate-700">
                   {cleanActivityDate}
                 </div>
               )}
             </div>
           </header>
 
-          {/* Student Header Fields (Nom only — no Equip) */}
+          {/* Student Header Fields (Nom, Centre, Curs) */}
           {options.showHeaderFields && (
             <div
-              className={`grid grid-cols-12 gap-3 rounded-lg border shrink-0 text-xs text-slate-700 ${typo.fontClass} ${
-                isMinimalist
-                  ? 'border-slate-300 bg-white px-3 py-1.5'
-                  : isExpandedWriting
-                    ? 'border-slate-200 bg-slate-50/40 px-2.5 py-1 text-[11px]'
-                    : 'border-slate-200 bg-slate-50/60 px-3 py-2'
+              className={`grid grid-cols-12 gap-3 rounded-lg border shrink-0 text-slate-700 ${typo.fontClass} ${
+                isPolyaCompact || isExpandedWriting
+                  ? 'border-slate-200 bg-slate-50/50 px-2.5 py-1 text-[11px]'
+                  : isMinimalist
+                    ? 'border-slate-300 bg-white px-3 py-1.5 text-xs'
+                    : 'border-slate-200 bg-slate-50/60 px-3 py-2 text-xs'
               }`}
             >
               <div className="col-span-5 flex items-end gap-1.5">
                 <span className="font-semibold shrink-0">Nom:</span>
-                <div className="h-3.5 flex-1 border-b border-slate-300" />
+                <div className="h-3 flex-1 border-b border-slate-300" />
               </div>
               <div className="col-span-4 flex items-end gap-1.5">
                 <span className="font-semibold shrink-0">Centre:</span>
                 {cleanSchoolName ? (
                   <span className="truncate font-medium text-slate-900">{cleanSchoolName}</span>
                 ) : (
-                  <div className="h-3.5 flex-1 border-b border-slate-300" />
+                  <div className="h-3 flex-1 border-b border-slate-300" />
                 )}
               </div>
               <div className="col-span-3 flex items-end gap-1.5">
                 <span className="font-semibold shrink-0">Curs:</span>
-                <div className="h-3.5 flex-1 border-b border-slate-300" />
+                <div className="h-3 flex-1 border-b border-slate-300" />
               </div>
             </div>
           )}
@@ -785,7 +803,7 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
               className={`rounded-lg border shrink-0 text-slate-700 ${typo.fontClass} ${typo.bodyClass} ${
                 isMinimalist
                   ? 'border-slate-300 bg-white px-3 py-1.5'
-                  : isExpandedWriting
+                  : isPolyaCompact || isExpandedWriting
                     ? 'border-slate-200 bg-slate-50/60 px-2.5 py-1'
                     : 'border-slate-200 bg-slate-50 px-3 py-1.5'
               }`}
@@ -803,8 +821,8 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
             <section
               className={`rounded-lg border shrink-0 text-slate-700 ${typo.fontClass} ${typo.bodyClass} ${
                 isMinimalist
-                  ? 'border-slate-300 bg-white px-3 py-2'
-                  : isExpandedWriting
+                  ? 'border-slate-300 bg-white px-3 py-1.5'
+                  : isPolyaCompact || isExpandedWriting
                     ? 'border-sky-200 bg-sky-50/40 px-2.5 py-1.5'
                     : 'border-sky-200 bg-sky-50/60 px-3 py-2'
               }`}
@@ -825,14 +843,14 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
           <section
             className={`rounded-xl border shrink-0 ${
               isMinimalist
-                ? 'border-slate-400 bg-white px-3.5 py-2.5'
-                : isExpandedWriting
-                  ? 'border-teal-200 bg-teal-50/30 px-3 py-2'
+                ? 'border-slate-400 bg-white px-3 py-2'
+                : isPolyaCompact || isExpandedWriting
+                  ? 'border-teal-200 bg-teal-50/35 px-3 py-2'
                   : 'border-teal-200 bg-teal-50/50 px-3.5 py-2.5'
             }`}
           >
             <div
-              className={`flex items-center justify-between gap-2 text-[11px] font-semibold ${
+              className={`flex items-center justify-between gap-2 text-[10.5px] font-semibold ${
                 isMinimalist ? 'text-slate-700' : 'text-teal-800'
               }`}
             >
@@ -846,7 +864,11 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
                 </span>
               )}
             </div>
-            <p className={`mt-1 text-slate-900 ${typo.fontClass} ${typo.statementClass}`}>
+            <p
+              className={`mt-0.5 text-slate-900 ${typo.fontClass} ${
+                isPolyaCompact ? 'text-[13.5px] leading-snug' : typo.statementClass
+              }`}
+            >
               {renderEasyReadingStatement(
                 challenge.statement,
                 options.easyReadingHighlight,
@@ -855,10 +877,10 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
             </p>
           </section>
 
-          {/* Visual Diagram */}
+          {/* Visual Diagram (automatically compact in Pólya layout to preserve solving space) */}
           {options.showDiagram && challenge.diagram.type !== 'none' && (
             <div className="shrink-0">
-              <ChallengeDiagram diagram={challenge.diagram} compact={isExpandedWriting} />
+              <ChallengeDiagram diagram={challenge.diagram} compact={isExpandedWriting || isPolyaCompact} />
             </div>
           )}
 
@@ -869,8 +891,8 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
               <div
                 className={`flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg border shrink-0 ${typo.fontClass} ${typo.bodyClass} ${
                   isMinimalist
-                    ? 'border-slate-300 bg-white px-3 py-1 text-slate-700'
-                    : 'border-slate-200 bg-slate-50/70 px-3 py-1.5 text-slate-700'
+                    ? 'border-slate-300 bg-white px-2.5 py-1 text-slate-700'
+                    : 'border-slate-200 bg-slate-50/70 px-2.5 py-1 text-slate-700'
                 }`}
               >
                 <span className="inline-flex items-center gap-1 font-semibold text-slate-900">
@@ -881,35 +903,37 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
               </div>
             )}
 
-          {/* Guiding Questions & Hint */}
+          {/* Guiding Questions & Hint (streamlined in Pólya layout) */}
           {(options.showGuidingQuestions || options.showHint) && (
             <div
-              className={`grid grid-cols-1 gap-2 sm:grid-cols-2 shrink-0 ${typo.fontClass} ${typo.bodyClass}`}
+              className={`grid grid-cols-1 gap-1.5 sm:grid-cols-2 shrink-0 ${typo.fontClass} ${
+                isPolyaCompact ? 'text-[10.5px] leading-snug' : typo.bodyClass
+              }`}
             >
               {options.showGuidingQuestions &&
                 challenge.startingQuestions.some((q) => q.trim()) && (
                 <div
                   className={`rounded-lg border ${
                     isMinimalist
-                      ? 'border-slate-300 bg-white px-3 py-2'
-                      : isExpandedWriting
-                        ? 'border-slate-200 bg-slate-50/50 px-2.5 py-1.5'
+                      ? 'border-slate-300 bg-white px-2.5 py-1.5'
+                      : isPolyaCompact || isExpandedWriting
+                        ? 'border-slate-200 bg-slate-50/55 px-2.5 py-1.5'
                         : 'border-slate-200 bg-slate-50/70 px-3 py-2'
                   }`}
                 >
-                  <div className="flex items-center gap-1.5 font-semibold text-slate-800">
-                    {hasIcons && <Target className="h-3.5 w-3.5 shrink-0 text-teal-700" />}
+                  <div className="flex items-center gap-1 font-semibold text-slate-800">
+                    {hasIcons && <Target className="h-3 w-3 shrink-0 text-teal-700" />}
                     <span>Per començar a pensar</span>
                   </div>
                   <ul className="mt-0.5 list-disc space-y-0.5 pl-4 text-slate-600">
                     {challenge.startingQuestions
                       .filter((q) => q.trim())
-                      .slice(0, isExpandedWriting ? 1 : undefined)
+                      .slice(0, isExpandedWriting ? 1 : isPolyaCompact ? 2 : undefined)
                       .map((q, qIdx) => (
                         <li key={qIdx}>{q}</li>
                       ))}
                   </ul>
-                  {challenge.lowThresholdEntry?.trim() && !isExpandedWriting && (
+                  {challenge.lowThresholdEntry?.trim() && !isExpandedWriting && !isPolyaCompact && (
                     <p className="mt-1 border-t border-slate-200/80 pt-1 text-slate-700">
                       <span className="font-semibold text-teal-800">Porta baixa:</span>{' '}
                       {challenge.lowThresholdEntry}
@@ -921,18 +945,18 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
                 <div
                   className={`rounded-lg border ${
                     isMinimalist
-                      ? 'border-slate-300 bg-white px-3 py-2'
-                      : isExpandedWriting
-                        ? 'border-orange-200 bg-orange-50/35 px-2.5 py-1.5'
+                      ? 'border-slate-300 bg-white px-2.5 py-1.5'
+                      : isPolyaCompact || isExpandedWriting
+                        ? 'border-orange-200 bg-orange-50/40 px-2.5 py-1.5'
                         : 'border-orange-200 bg-orange-50/60 px-3 py-2'
                   }`}
                 >
                   <div
-                    className={`flex items-center gap-1.5 font-semibold ${
+                    className={`flex items-center gap-1 font-semibold ${
                       isMinimalist ? 'text-slate-800' : 'text-orange-800'
                     }`}
                   >
-                    {hasIcons && <Lightbulb className="h-3.5 w-3.5 shrink-0 text-orange-600" />}
+                    {hasIcons && <Lightbulb className="h-3 w-3 shrink-0 text-orange-600" />}
                     <span>
                       {options.showHintLevel2 && challenge.hintLevel2?.trim()
                         ? 'Pistes esglaonades'
@@ -940,15 +964,15 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
                     </span>
                   </div>
                   {options.showHintLevel2 && challenge.hintLevel2?.trim() ? (
-                    <div className="mt-1 space-y-1 text-slate-700">
+                    <div className="mt-0.5 space-y-0.5 text-slate-700">
                       {challenge.hint && (
                         <p>
-                          <strong className="font-semibold text-orange-900">1a (orientació):</strong>{' '}
+                          <strong className="font-semibold text-orange-900">1a:</strong>{' '}
                           {challenge.hint}
                         </p>
                       )}
                       <p>
-                        <strong className="font-semibold text-orange-900">2a (quasi resolutiva):</strong>{' '}
+                        <strong className="font-semibold text-orange-900">2a:</strong>{' '}
                         {challenge.hintLevel2}
                       </p>
                     </div>
@@ -960,121 +984,102 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
             </div>
           )}
 
-          {/* Student Problem Solving Workspace (expands to fill remaining A4 height) */}
+          {/* Student Problem Solving Workspace (optimized Pólya structure with generous Step 3 solving area) */}
           {options.showPolyaSteps ? (
-            <section
-              className={`flex flex-1 min-h-0 flex-col ${typo.fontClass} ${
-                isExpandedWriting ? 'gap-1.5' : 'gap-2'
-              }`}
-            >
-              <div className="grid grid-cols-2 gap-2.5 shrink-0">
+            <section className={`flex flex-1 min-h-0 flex-col gap-1.5 ${typo.fontClass}`}>
+              {/* Steps 1 & 2: Compact 2-column planning strip */}
+              <div className="grid grid-cols-2 gap-2 shrink-0">
                 <div
-                  className={`rounded-lg border ${
+                  className={`rounded-lg border px-2.5 py-1.5 ${
                     isMinimalist
-                      ? 'border-slate-300 bg-white p-2.5'
-                      : isExpandedWriting
-                        ? 'border-slate-300 bg-white p-2'
-                        : 'border-teal-200/80 bg-white p-2.5'
+                      ? 'border-slate-300 bg-white'
+                      : 'border-teal-200/80 bg-white'
                   }`}
                 >
-                  <div
-                    className={`flex items-center gap-1.5 font-bold ${typo.polyaHeadingClass} ${
-                      isMinimalist ? 'text-slate-900' : 'text-teal-800'
-                    }`}
-                  >
-                    {hasIcons && <Search className="h-3.5 w-3.5 shrink-0 text-teal-700" />}
-                    <span>1. Comprenem</span>
+                  <div className="flex flex-wrap items-baseline justify-between gap-1">
+                    <div
+                      className={`flex items-center gap-1 font-bold text-[11px] ${
+                        isMinimalist ? 'text-slate-900' : 'text-teal-800'
+                      }`}
+                    >
+                      {hasIcons && <Search className="h-3 w-3 shrink-0 text-teal-700" />}
+                      <span>1. Comprenem</span>
+                    </div>
+                    <span className="text-[9.5px] text-slate-500">Dades i pregunta</span>
                   </div>
-                  <p className="text-[10.5px] text-slate-500">Quines dades tinc? Què em demanen?</p>
-                  <div
-                    className={`mt-1.5 worksheet-lined ${
-                      isExpandedWriting ? 'h-14' : 'h-12'
-                    }`}
-                  />
+                  <div className="mt-1 worksheet-lined h-[14mm]" />
                 </div>
 
                 <div
-                  className={`rounded-lg border ${
+                  className={`rounded-lg border px-2.5 py-1.5 ${
                     isMinimalist
-                      ? 'border-slate-300 bg-white p-2.5'
-                      : isExpandedWriting
-                        ? 'border-slate-300 bg-white p-2'
-                        : 'border-orange-200/80 bg-white p-2.5'
+                      ? 'border-slate-300 bg-white'
+                      : 'border-orange-200/80 bg-white'
                   }`}
                 >
-                  <div
-                    className={`flex items-center gap-1.5 font-bold ${typo.polyaHeadingClass} ${
-                      isMinimalist ? 'text-slate-900' : 'text-orange-700'
-                    }`}
-                  >
-                    {hasIcons && <Compass className="h-3.5 w-3.5 shrink-0 text-orange-600" />}
-                    <span>2. Planifiquem</span>
+                  <div className="flex flex-wrap items-baseline justify-between gap-1">
+                    <div
+                      className={`flex items-center gap-1 font-bold text-[11px] ${
+                        isMinimalist ? 'text-slate-900' : 'text-orange-700'
+                      }`}
+                    >
+                      {hasIcons && <Compass className="h-3 w-3 shrink-0 text-orange-600" />}
+                      <span>2. Planifiquem</span>
+                    </div>
+                    <span className="text-[9.5px] text-slate-500">Estratègia i pla</span>
                   </div>
-                  <p className="text-[10.5px] text-slate-500">
-                    Quina estratègia trio i per què m’ajudarà?
-                  </p>
-                  <div
-                    className={`mt-1.5 worksheet-lined ${
-                      isExpandedWriting ? 'h-14' : 'h-12'
-                    }`}
-                  />
+                  <div className="mt-1 worksheet-lined h-[14mm]" />
                 </div>
               </div>
 
-              <div
-                className={`flex flex-1 flex-col rounded-lg border border-slate-300 ${
-                  isExpandedWriting ? 'min-h-[48mm] p-2.5' : 'min-h-[26mm] p-2.5'
-                }`}
-              >
-                <div className="flex items-center justify-between shrink-0">
-                  <div className={`flex items-center gap-1.5 font-bold text-slate-900 ${typo.polyaHeadingClass}`}>
+              {/* Step 3: HERO Solving Workspace — expands to fill the majority of the A4 sheet */}
+              <div className="flex flex-1 min-h-[76mm] flex-col rounded-lg border border-slate-300 bg-white p-2">
+                <div className="flex items-center justify-between gap-2 shrink-0">
+                  <div className="flex items-center gap-1.5 font-bold text-[11.5px] text-slate-900">
                     {hasIcons && <PenTool className="h-3.5 w-3.5 shrink-0 text-teal-700" />}
-                    <span>3. Resolem (Fem el pla: esquema, taula, operacions o proves)</span>
+                    <span>3. Resolem</span>
                   </div>
-                  <span className="text-[10.5px] text-slate-500">Mostra tots els passos</span>
+                  <span className="text-[10px] text-slate-500">
+                    Dibuix, esquema, taula, operacions i proves
+                  </span>
                 </div>
                 <div className={`mt-1.5 flex-1 rounded border border-slate-200 ${gridClass}`} />
               </div>
 
-              <div
-                className={`rounded-lg border border-slate-300 shrink-0 ${
-                  isExpandedWriting ? 'p-2' : 'p-2.5'
-                }`}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className={`flex items-center gap-1.5 font-bold text-slate-900 ${typo.polyaHeadingClass}`}>
-                    {hasIcons && <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-teal-700" />}
-                    <span>4. Comprovem i reflexionem</span>
-                  </div>
-                  <span className="text-[10.5px] text-slate-500">
-                    La resposta té sentit? Com ho puc comprovar o explicar?
-                  </span>
-                </div>
-                <div className="mt-1.5 grid grid-cols-12 gap-3 items-end">
-                  <div
-                    className={`col-span-7 worksheet-lined ${
-                      isExpandedWriting ? 'h-11' : 'h-9'
-                    }`}
-                  />
-                  <div
-                    className={`col-span-5 rounded-md border px-3 py-1.5 ${
-                      isMinimalist
-                        ? 'border-slate-300 bg-white'
-                        : 'border-teal-200 bg-teal-50/40'
-                    }`}
-                  >
-                    <div className="flex items-center gap-1 text-[11px] font-semibold text-slate-700">
-                      {hasIcons && <Award className="h-3.5 w-3.5 shrink-0 text-teal-700" />}
-                      <span>Resposta final:</span>
+              {/* Step 4: Compact Verification + Prominent Final Answer */}
+              <div className="grid grid-cols-12 gap-2 items-stretch shrink-0">
+                <div className="col-span-7 flex flex-col justify-between rounded-lg border border-slate-300 bg-white px-2.5 py-1.5">
+                  <div className="flex flex-wrap items-baseline justify-between gap-1">
+                    <div className="flex items-center gap-1 font-bold text-[11px] text-slate-900">
+                      {hasIcons && <CheckCircle2 className="h-3 w-3 shrink-0 text-teal-700" />}
+                      <span>4. Comprovem</span>
                     </div>
-                    <div className="mt-2.5 border-b border-slate-400" />
+                    <span className="text-[9.5px] text-slate-500">
+                      Té sentit? Com ho sé?
+                    </span>
                   </div>
+                  <div className="mt-1 worksheet-lined h-[11mm]" />
+                </div>
+
+                <div
+                  className={`col-span-5 flex flex-col justify-between rounded-lg border px-2.5 py-1.5 ${
+                    isMinimalist
+                      ? 'border-slate-400 bg-white'
+                      : 'border-teal-300 bg-teal-50/45'
+                  }`}
+                >
+                  <div className="flex items-center gap-1 text-[11px] font-bold text-teal-950">
+                    {hasIcons && <Award className="h-3.5 w-3.5 shrink-0 text-teal-700" />}
+                    <span>Resposta final</span>
+                  </div>
+                  <div className="mt-3 mb-0.5 border-b border-slate-400" />
                 </div>
               </div>
-              {/* High Ceiling Extension (NRICH / YouCubed) */}
+
+              {/* High Ceiling Extension (compact 1-line strip when enabled) */}
               {options.showHighCeiling && challenge.highCeilingExtension?.trim() && (
                 <div
-                  className={`rounded-lg border shrink-0 px-3 py-1.5 ${typo.bodyClass} ${
+                  className={`rounded-lg border shrink-0 px-2.5 py-1 text-[10px] leading-snug ${
                     isMinimalist
                       ? 'border-slate-300 bg-white text-slate-800'
                       : 'border-amber-200 bg-amber-50/45 text-slate-800'
@@ -1082,32 +1087,24 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
                 >
                   <span className="inline-flex items-center gap-1 font-bold text-amber-900">
                     {hasIcons && <Sparkles className="h-3 w-3 shrink-0 text-amber-600" />}
-                    <span>Sostre alt · Vols anar més enllà?</span>
+                    <span>Sostre alt · I si...?</span>
                   </span>{' '}
                   <span>{challenge.highCeilingExtension}</span>
                 </div>
               )}
 
-              {/* Metacognitive Self-Assessment & Second Way */}
+              {/* Metacognitive Self-Assessment (sleek 1-line strip) */}
               {options.showMetacognition && !isExpandedWriting && (
                 <div
-                  className={`grid grid-cols-12 gap-2 rounded-lg border shrink-0 px-3 py-1.5 text-[10px] text-slate-700 ${
+                  className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 rounded-lg border shrink-0 px-2.5 py-1 text-[9.5px] text-slate-700 ${
                     isMinimalist ? 'border-slate-300 bg-white' : 'border-slate-200 bg-slate-50/60'
                   }`}
                 >
-                  <div className="col-span-7 space-y-1">
-                    <div className="font-semibold text-slate-900">
-                      Com m’ha anat? (Autoavaluació)
-                    </div>
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
-                      <span>[ ] He comprovat el resultat</span>
-                      <span>[ ] Ho sabria explicar</span>
-                      <span>[ ] M’ha costat · Repte · Fàcil</span>
-                    </div>
-                  </div>
-                  <div className="col-span-5 border-l border-slate-200 pl-2">
-                    <div className="font-semibold text-slate-900">Una altra manera o idea clau:</div>
-                    <div className="mt-2.5 border-b border-slate-300" />
+                  <span className="font-semibold text-slate-900">Autoavaluació:</span>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                    <span>[ ] He comprovat el resultat</span>
+                    <span>[ ] Ho sabria explicar</span>
+                    <span>[ ] Fàcil · Repte · Difícil</span>
                   </div>
                 </div>
               )}
@@ -1140,7 +1137,7 @@ export const PrintableWorksheet: React.FC<PrintableWorksheetProps> = ({
           )}
         </div>
 
-        <footer className="flex items-center justify-between border-t border-slate-200 pt-1.5 text-[10px] text-slate-500 shrink-0">
+        <footer className="flex items-center justify-between border-t border-slate-200 pt-1 text-[9.5px] text-slate-500 shrink-0">
           <span>
             Laboratori de Problemes · Primària · {getCycleInfo(getCycleForLevel(challenge.level)).name}
           </span>
